@@ -906,17 +906,34 @@ function giveFile(name, type, text){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000);
 }
+function iosCalendarSheet(text,count){
+  sheet((sh,close)=>{
+    sh.innerHTML=`<div class="tabhead"><h2>Add ${count} reminder${count>1?"s":""} to Calendar</h2><button class="edit" aria-label="Close">✕</button></div>
+     <div class="field"><span class="lbl">Step 1</span><span>Tap the button, then choose <b>Save to Files</b> and tap <b>Save</b>.</span>
+      <button class="btn gold" id="iShare">Save calendar file</button></div>
+     <div class="field"><span class="lbl">Step 2</span><span>Open the <b>Files</b> app, go to <b>Recents</b>, and tap <b>quest-reminders</b>.</span></div>
+     <div class="field"><span class="lbl">Step 3</span><span>Tap <b>Add All</b>, choose a calendar, and you're done. The alarms ring even when Life RPG is closed.</span></div>
+     <div class="note">Changed your quests? Do this again. Delete the old Life RPG events first so you don't get double alarms.</div>
+     <button class="btn ghost sm" id="iOpen">Didn't work? Try opening it in Safari instead</button>`;
+    const $=q=>sh.querySelector(q);
+    $(".edit").onclick=close;
+    $("#iShare").onclick=()=>{
+      const file=new File([text],"quest-reminders.ics",{type:"text/calendar"});
+      if(navigator.canShare&&navigator.canShare({files:[file]})) navigator.share({files:[file]}).catch(()=>{});
+      else { const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download="quest-reminders.ics"; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),4000); }
+    };
+    $("#iOpen").onclick=()=>{ window.open("data:text/calendar;charset=utf-8,"+encodeURIComponent(text),"_blank"); };
+  });
+}
 async function openIcs(){
   const {text,count}=buildIcs();
   if(!count){ toast("Add a time to a quest first, or set a morning check-in time"); return; }
-  // Serve it from the app's own address so the phone treats it like a normal calendar invite
+  if(IOS){ iosCalendarSheet(text,count); return 0; }
+  // Android: serve it from the app's own address so the phone treats it like a normal calendar invite
   try{
     const c=await caches.open("liferpg-generated");
-    await c.put("./quest-reminders.ics", new Response(text,{headers:{"Content-Type":"text/calendar; charset=utf-8","Content-Disposition":(IOS?"inline":"attachment")+"; filename=quest-reminders.ics"}}));
-    if(navigator.serviceWorker && navigator.serviceWorker.controller){
-      if(IOS) window.open("./quest-reminders.ics?"+Date.now(),"_blank"); else location.href="./quest-reminders.ics?"+Date.now();
-      return count;
-    }
+    await c.put("./quest-reminders.ics", new Response(text,{headers:{"Content-Type":"text/calendar; charset=utf-8","Content-Disposition":"attachment; filename=quest-reminders.ics"}}));
+    if(navigator.serviceWorker && navigator.serviceWorker.controller){ location.href="./quest-reminders.ics?"+Date.now(); return count; }
   }catch(e){}
   giveFile("quest-reminders.ics","text/calendar",text);
   return count;
@@ -1011,7 +1028,7 @@ function settingsSheet(){
     $("#sLead").onchange=()=>{ S.rem.lead=parseInt($("#sLead").value)||0; save(); };
     $("#sMorn").onchange=()=>{ S.rem.morning=$("#sMorn").value; save(); };
     $("#sEve").onchange=()=>{ S.rem.evening=$("#sEve").value; save(); };
-    $("#sIcs").onclick=async()=>{ const n=await openIcs(); if(n) toast(`${n} reminder${n>1?"s":""} ready. Tap Add All in your calendar.`,"var(--good)"); };
+    $("#sIcs").onclick=async()=>{ if(IOS) close(); const n=await openIcs(); if(n) toast(`${n} reminder${n>1?"s":""} ready. Tap Add All in your calendar.`,"var(--good)"); };
 
     const permNote=()=>{
       const p=!CAN_NOTIFY?"unsupported":Notification.permission;
