@@ -1,0 +1,21 @@
+{
+  "name": "Life RPG",
+  "short_name": "Life RPG",
+  "description": "Level up your real life: quests, skills, dream bosses and loot.",
+  "id": "./",
+  "start_url": "./#today",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#12131c",
+  "theme_color": "#12131c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Today's quests", "url": "./#today"},
+    {"name": "Calendar", "url": "./#calendar"}
+  ]
+}
