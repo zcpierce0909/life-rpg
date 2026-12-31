@@ -1,5 +1,5 @@
 // Life RPG offline worker. Bump VERSION whenever any app file changes.
-const VERSION = "liferpg-v6";
+const VERSION = "liferpg-v7";
 const SHELL = ["./","index.html","manifest.webmanifest","icon-192.png","icon-512.png","icon-maskable-512.png","apple-touch-icon.png","favicon.png",
   "fonts/ChakraPetch-500.woff2","fonts/ChakraPetch-600.woff2","fonts/ChakraPetch-700.woff2","fonts/Inter-400.woff2","fonts/JetBrainsMono-500.woff2"];
 
