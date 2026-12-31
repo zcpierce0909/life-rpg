@@ -806,7 +806,7 @@ function planPanel(v){
   if(S.plan===PLAN_ID) return;
   try{ if(localStorage.getItem("life-rpg-hide-plan")===PLAN_ID+today()) return; }catch(e){}
   const {changes,missing,rem}=planChanges(); if(!changes.length&&!rem.length) return;
-  const p=document.createElement("section"); p.className="panel"; p.style.borderColor="var(--gold)";
+  const p=document.createElement("section"); p.className="panel"; p.style.borderColor="var(--gold)"; p.style.marginBottom="14px";
   const row=(a,b)=>`<div class="row" style="gap:10px;flex-wrap:nowrap;font-size:14px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a)}</span><span style="text-align:right">${esc(b)}</span></div>`;
   p.innerHTML=`<div class="tabhead"><h2>New quest times ready</h2></div>`+
     changes.map(c=>row(c.q.title,(c.q.time===c.p.time?"":nice(c.q.time)+" → ")+nice(c.p.time)+(c.newDays?", "+daysText(c.p):""))).join("")+
