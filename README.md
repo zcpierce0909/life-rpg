@@ -9,6 +9,8 @@ Open the site in Safari on iPhone, tap Share, then **Add to Home Screen**.
 - **Daily Quest:** up to 3 must-dos picked from the day's quests (or up to 5 chosen by the player). Clearing them pays bonus XP and gold.
 - **Penalty Zone:** a missed Daily Quest gives one small make-up quest the next day. Nothing is ever taken away.
 - **Hunter rank:** E to S. Each rank needs a level and a 7-day exam, and adds +5% XP.
+- **Gates:** focus timers from 15 minutes (E) to 2 hours (S), usually tied to one of today's quests. Only the start time is stored, so the timer survives a locked phone or a closed app.
+- **Weekly report:** every Sunday, last week's XP by skill tree, quests, streaks and a suggested focus.
 
 Rewards are recorded once per key in `claims`, so two synced devices can't both be paid for the same thing.
 

@@ -238,7 +238,7 @@ nav button.on svg{color:var(--gold)}
 .goal{display:flex;flex-direction:column;gap:4px;font-size:14px}
 .goal .g{display:flex;justify-content:space-between;gap:10px}
 .goal.ok .num{color:var(--good)}
-.sysveil{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#02060ecc;padding:16px;overflow:auto}
+.sysveil{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#02060ecc;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));overflow:auto}
 .sysveil .syspan{width:100%;max-width:400px;padding:20px 18px;gap:14px;text-align:center;align-items:stretch;animation:sysopen .32s cubic-bezier(.2,.9,.3,1);box-shadow:0 0 44px #39b6ff66,inset 0 0 40px #39b6ff1f}
 .sysveil .syspan.pen{box-shadow:0 0 44px #ff5d7366,inset 0 0 40px #ff5d731f}
 .sysveil .syspan::before,.sysveil .syspan::after{content:"";position:absolute;width:26px;height:26px;border:2px solid var(--sys)}
@@ -253,6 +253,25 @@ nav button.on svg{color:var(--gold)}
 .lvbig{font-family:var(--display);font-weight:700;font-size:clamp(46px,15vw,64px);line-height:1;letter-spacing:.04em;color:#e8f7ff;text-shadow:0 0 12px var(--sys),0 0 44px var(--sys);animation:lvpulse 1.8s ease-in-out infinite alternate}
 .lvnum{font-family:var(--mono);font-size:26px}
 .lvnum b{color:var(--gold)}
+.gateview{position:fixed;inset:0;z-index:65;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:18px;text-align:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(20px + env(safe-area-inset-bottom,0px));background:#050a14;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--rc) 24%,#050a14),#050a14 65%)}
+.gateview h2{font-size:22px;max-width:480px;overflow-wrap:anywhere}
+.gateview .note{max-width:340px;font-size:13px}
+.gateview .row{justify-content:center}
+.gateview .row[hidden]{display:none}
+.portal{position:relative;width:min(72vw,46vh,320px);aspect-ratio:1;flex:none;display:grid;place-items:center}
+.portal>*{grid-area:1/1}
+.portal svg{width:100%;height:100%;transform:rotate(-90deg);filter:drop-shadow(0 0 10px var(--rc))}
+.portal circle{fill:none;stroke:#ffffff1c;stroke-width:5}
+.portal circle.p{stroke:var(--rc);stroke-dasharray:100;stroke-linecap:round}
+.portal i{width:80%;height:80%;border-radius:46% 54% 58% 42%/52% 44% 56% 48%;border:2px solid var(--rc);opacity:.5;box-shadow:inset 0 0 50px var(--rc),0 0 24px var(--rc);animation:swirl 14s linear infinite}
+.portal i+i{width:72%;height:72%;opacity:.28;animation-duration:9s;animation-direction:reverse}
+.portal .gateleft{font-size:clamp(34px,11vw,52px);font-weight:700;line-height:1.1;text-shadow:0 0 18px var(--rc)}
+@keyframes swirl{to{transform:rotate(360deg)}}
+.gates{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gates button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.gates button b{font-family:var(--display);font-size:20px;color:var(--rc)}
+.gates button.on{border-color:var(--rc);box-shadow:0 0 12px var(--rc)}
+.field[hidden]{display:none}
 @keyframes sysopen{0%{transform:scale(.7,.02);opacity:0}55%{transform:scale(1,.04);opacity:1}100%{transform:none}}
 @keyframes lvpulse{to{text-shadow:0 0 20px var(--sys),0 0 70px var(--sys)}}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
@@ -371,7 +390,7 @@ function fresh(name){
   return {v:1,era:0,name:name||"Zach",created:today(),xp:{fitness:0,trading:0,money:0,school:0,career:0},gold:0,
     quests:[],done:{},bosses:[],inv:{},trophies:{},equipped:[],buffs:{potion:0,elixir:0},
     rewards:[{id:uid(),t:"Cheat meal",cost:80},{id:uid(),t:"Guilt-free gaming night",cost:120},{id:uid(),t:"Buy new gear or clothes",cost:500}],
-    rank:0,exam:null,claims:{},picks:{},sys:{start:"",intro:false,daily:"",pen:""},
+    rank:0,exam:null,claims:{},picks:{},gate:null,sys:{start:"",intro:false,daily:"",pen:"",report:""},
     log:[], rem:{on:false,lead:0,morning:"08:00",evening:"21:00"}};
 }
 function starter(s){
@@ -487,7 +506,9 @@ function mergeSaves(b,l,r){
     const xp=(c,s)=>c&&c.xp[s]||0, g=c=>c?c.gold:0;
     for(const s of SK) m.xp[s]=(m.xp[s]||0)+xp(keep,s)+xp(B,s)-xp(L,s)-xp(R,s);
     m.gold+=g(keep)+g(B)-g(L)-g(R);
+    for(const [c,n] of [[keep,1],[B,1],[L,-1],[R,-1]]) if(c&&c.loot){ const box=c.loot.k==="trophy"?m.trophies:m.buffs, i=c.loot.k==="trophy"?c.loot.n:c.loot.k; box[i]=(box[i]||0)+n; }
   }
+  if(m.gate&&m.claims[gateKey(m.gate)]) m.gate=null;
   m.picks=mergeFields(b.picks||{},l.picks||{},r.picks||{});
   m.sys=mergeFields(b.sys||{},l.sys||{},r.sys||{});
   const starts=[l.sys,r.sys].map(x=>x&&x.start).filter(Boolean).sort(); if(starts.length) m.sys.start=starts[0];
@@ -515,6 +536,7 @@ function mergeSaves(b,l,r){
   const seen=new Set(); m.log=[...r.log,...l.log].filter(e=>{ const k=stable(e); return seen.has(k)?false:seen.add(k); }).sort((x,y)=>x.at-y.at||(stable(x)<stable(y)?-1:1)).slice(-300);
 
   for(const o of [m.xp,m.buffs,m.trophies]) for(const k in o) o[k]=Math.max(0,o[k]);
+  for(const k in m.trophies) if(!m.trophies[k]) delete m.trophies[k];
   m.gold=Math.max(0,m.gold);
   m.equipped=m.equipped.slice(0,MAX_SLOTS(levelInfo(SK.reduce((a,k)=>a+(m.xp[k]||0),0),150).level));
   return m;
@@ -893,6 +915,9 @@ function announce(){
     const n=RANKS[S.exam.to].n; S.exam=null; changed=true; logIt(`Ran out of time on the ${n}-Rank exam`);
     sysWindow({head:"Exam over",title:`${n}-Rank exam not cleared`,body:`<div>You keep everything you earned. Retake it whenever you're ready.</div>`,ok:"Got it"});
   }
+  const wk=weekStart(t);
+  if(!S.sys.report){ S.sys.report=wk; changed=true; }
+  else if(S.sys.report<wk&&syncedToday()){ S.sys.report=wk; changed=true; weekReport(addDays(wk,-7)); }
   const p=penalty();
   if(p&&!p.done&&S.sys.pen!==t&&syncedToday()){
     S.sys.pen=t; changed=true;
@@ -915,6 +940,7 @@ function sysPanel(v,head,right,pen){
 const addHtml=(p,h)=>p.insertAdjacentHTML("beforeend",h);
 function systemPanels(v){
   if(!running()) return;
+  if(S.gate) gatePanel(v);
   const t=today(), pen=penalty(), left=`<span class="sysleft">${timeLeft()}</span>`;
   if(pen&&(pen.done||syncedToday())){
     const p=sysPanel(v,pen.done?"Penalty cleared":"Penalty Zone",pen.done?"":left,true);
@@ -930,6 +956,7 @@ function systemPanels(v){
     addHtml(p,`<div class="row"><span class="note" style="flex:1">${full?"Reward collected. See you tomorrow.":ids.length?`${ids.length>1?`Clear all ${ids.length}`:"Clear it"} for +${DAILY_XP*ids.length} XP and ${DAILY_GOLD} gold`:""}</span><button class="btn ghost sm" data-pick>Change must-dos</button></div>`);
     p.querySelector("[data-pick]").onclick=pickSheet;
   }
+  if(!S.gate) gatePanel(v);
   if(S.exam||(nextRank()&&charLv().level>=nextRank().lv)) examPanel(v);
 }
 function examPanel(v){
@@ -964,6 +991,173 @@ function pickSheet(){
     draw(); sh.querySelector(".edit").onclick=close;
     btn.onclick=()=>{ for(const q of S.quests){ if(on.has(q.id)) q.must=true; else delete q.must; } S.picks[today()]=choosePicks(today()); save(); close(); render(); toast("Daily Quest updated","var(--sys)"); };
   });
+}
+// ---------- Gates: timed focus sessions ----------
+// Only the start time is stored and the clock does the rest, so locking the phone or closing the app never breaks the timer
+const GATES=[ // chance = odds of an item; rare/epic = odds that a trophy is that good
+  {mins:15,xp:5,gold:3,chance:.2,rare:.2,epic:.02},
+  {mins:25,xp:10,gold:6,chance:.35,rare:.3,epic:.05},
+  {mins:45,xp:20,gold:12,chance:.6,rare:.4,epic:.12},
+  {mins:60,xp:30,gold:18,chance:.75,rare:.5,epic:.2},
+  {mins:90,xp:45,gold:30,chance:.9,rare:.5,epic:.35},
+  {mins:120,xp:65,gold:45,chance:1,rare:.45,epic:.5}
+];
+const gateKey=g=>"gate|"+ymd(new Date(g.start))+"|"+g.id;
+const gateLeft=()=>S.gate?Math.min(S.gate.mins*6e4,S.gate.start+S.gate.mins*6e4-Date.now()):0;
+const clock=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)), h=Math.floor(s/3600); return (h?h+":"+pad(Math.floor(s%3600/60)):pad(Math.floor(s/60)))+":"+pad(s%60); };
+const gateName=g=>`${RANKS[g.r].n}-Rank Gate`;
+let gateHidden="", gateTold="", gateLock=null, gateSound=null;
+
+function rollGateLoot(g){
+  const G=GATES[g.r]; if(Math.random()>=G.chance) return null;
+  const x=Math.random(); if(x<.3) return {k:"potion",n:"XP Potion"}; if(x<.45) return {k:"elixir",n:"Gold Elixir"};
+  const y=Math.random(), rar=y<G.epic?"epic":y<G.epic+G.rare?"rare":"common";
+  return {k:"trophy",n:TROPHIES.find(t=>t[1]===rar&&t[2]===g.skill)[0],rar};
+}
+function enterGate(r,q,skill){
+  if(S.gate) return;
+  S.gate={id:uid(),r,mins:GATES[r].mins,start:Date.now(),q:q?q.id:"",title:q?q.title:"Free training",skill:q?q.skill:skill};
+  gateHidden=""; gateTold=""; logIt(`Entered a ${gateName(S.gate)}: ${S.gate.title}`);
+  try{ // unlock the end chime while we have a tap; "ambient" lets music keep playing
+    if(navigator.audioSession) navigator.audioSession.type="ambient";
+    const A=window.AudioContext||window.webkitAudioContext; if(A){ gateSound=gateSound||new A(); gateSound.resume().catch(()=>{}); }
+  }catch(e){}
+  save(); render(); gateTick();
+}
+function chime(){
+  try{ if(!gateSound||gateSound.state!=="running") return; const t=gateSound.currentTime;
+    [523,784,1047].forEach((f,i)=>{ const o=gateSound.createOscillator(), v=gateSound.createGain(), at=t+i*.18; o.frequency.value=f; v.gain.setValueAtTime(.0001,at); v.gain.exponentialRampToValueAtTime(.25,at+.02); v.gain.exponentialRampToValueAtTime(.0001,at+.7); o.connect(v).connect(gateSound.destination); o.start(at); o.stop(at+.75); });
+  }catch(e){}
+}
+function leaveGate(){ if(!S.gate) return; logIt(`Left a ${gateName(S.gate)} early`); S.gate=null; save(); render(); gateTick(); }
+function collectGate(){
+  const g=S.gate; if(!g||gateLeft()>0) return; const G=GATES[g.r], key=gateKey(g), day=ymd(new Date(g.start));
+  S.gate=null;
+  const q=questBy(g.q); if(q&&!q.archived&&!isDone(q,day)) complete(q,day); // first, so it can't use up a potion the gate drops
+  if(!S.claims[key]){
+    const xp=Math.round(G.xp*(1+bonusPct(g.skill)/100)), loot=rollGateLoot(g);
+    claim(key,{[g.skill]:xp},G.gold,`Cleared a ${gateName(g)}: ${g.title}`,{mins:g.mins,...(loot?{loot}:{})});
+    if(loot){ if(loot.k==="trophy") S.trophies[loot.n]=(S.trophies[loot.n]||0)+1; else S.buffs[loot.k]++; logIt(`Gate loot: ${loot.n}`); }
+    sysWindow({head:"Gate rewards",title:loot?loot.n:"Spoils of the gate",top:loot?`<div class="lvnum" style="color:var(--gold)">${loot.k==="trophy"?"◆":CONSUMABLES[loot.k].ic}</div>`:"",
+      body:`<ul><li><span>${SKILLS[g.skill].name} XP</span><span>+${xp}</span></li><li><span>Gold</span><span>+${G.gold}</span></li>${loot?`<li><span>${loot.k==="trophy"?"Trophy":esc(CONSUMABLES[loot.k].d)}</span><span class="rar r-${loot.rar||CONSUMABLES[loot.k].rar}">${loot.rar||CONSUMABLES[loot.k].rar}</span></li>`:""}</ul>${loot?"":'<div class="muted">No item this time. Higher gates drop more.</div>'}`,ok:"Continue"});
+  }
+  save(); render();
+}
+function keepAwake(on){
+  if(!on){ if(gateLock){ gateLock.release().catch(()=>{}); gateLock=null; } return; }
+  if(gateLock||!navigator.wakeLock||document.hidden) return;
+  const hold=gateLock={release:async()=>{}}; // placeholder so it's only asked for once
+  navigator.wakeLock.request("screen").then(l=>{ if(gateLock!==hold){ l.release(); return; } gateLock=l; l.addEventListener("release",()=>{ if(gateLock===l) gateLock=null; }); }).catch(()=>{});
+}
+function gateTick(){ // every second, and whenever the app comes back
+  if(!running()) return;
+  const g=S.gate; let v=document.querySelector(".gateview"); const left=gateLeft();
+  document.querySelectorAll(".gateleft").forEach(e=>e.textContent=clock(left));
+  if(!g||left<=0||gateHidden===g.id||(v&&v.dataset.g!==g.id)){ if(v) v.remove(); v=null; }
+  if(!g){ keepAwake(false); return; }
+  if(left<=0){
+    keepAwake(false);
+    if(gateTold!==g.id&&!document.hidden&&!sheetOpen()){
+      gateTold=g.id; if(left>-5000) chime(); render();
+      sysWindow({head:"Gate cleared",title:gateName(g),top:`<div class="rank xl" style="--rc:${RANKS[g.r].c}">${RANKS[g.r].n}</div>`,body:`<div>${g.mins} minutes of focus on <b>${esc(g.title)}</b>.${g.q&&!isDone({id:g.q},ymd(new Date(g.start)))?" Collecting your loot also checks off the quest.":""}</div>`,ok:"Collect loot",go:()=>{ if(S.gate&&S.gate.id===g.id) collectGate(); }});
+    }
+    return;
+  }
+  if(gateHidden===g.id||document.hidden){ keepAwake(false); return; }
+  keepAwake(true);
+  if(!v){
+    v=document.createElement("div"); v.className="gateview"; v.dataset.g=g.id; v.style.setProperty("--rc",RANKS[g.r].c); v.setAttribute("role","dialog"); v.setAttribute("aria-label",gateName(g));
+    v.innerHTML=`<div class="syshead" style="color:var(--rc);--sys:var(--rc)"><span class="mark"><b>!</b></span>${gateName(g)}</div>
+      <div class="portal"><i></i><i></i><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle class="p" cx="100" cy="100" r="92" pathLength="100"/></svg><div><div class="num gateleft" role="timer">${clock(left)}</div><div class="lbl">until clear</div></div></div>
+      <h2>${esc(g.title)}</h2>
+      <div class="note">Lock your phone or switch apps if you need to. The timer keeps counting. It can only chime while this screen is open.</div>
+      <div class="row" id="gBtns"><button class="btn ghost" id="gHide">Hide</button><button class="btn ghost" id="gLeave">Leave gate</button></div>
+      <div class="row" id="gConf" hidden><span>Leave now? You get no loot, but you lose nothing.</span><button class="btn danger sm" id="gYes">Leave</button><button class="btn ghost sm" id="gNo">Stay</button></div>`;
+    const $=s=>v.querySelector(s);
+    $("#gHide").onclick=()=>{ gateHidden=g.id; gateTick(); };
+    $("#gLeave").onclick=()=>{ $("#gBtns").hidden=true; $("#gConf").hidden=false; };
+    $("#gNo").onclick=()=>{ $("#gBtns").hidden=false; $("#gConf").hidden=true; };
+    $("#gYes").onclick=leaveGate;
+    document.body.appendChild(v);
+  }
+  v.querySelector(".p").style.strokeDashoffset=100*left/(g.mins*6e4);
+}
+function gatePanel(v){
+  const g=S.gate;
+  if(!g){
+    const p=sysPanel(v,"Gates","");
+    addHtml(p,`<div class="row" style="flex-wrap:nowrap"><span style="flex:1;font-size:14px">Pick a quest, start the timer and focus until the gate clears. Longer gates drop better loot.</span><button class="btn" style="flex:none">Enter a gate</button></div>`);
+    p.querySelector(".btn").onclick=()=>gateSheet(); return;
+  }
+  const done=gateLeft()<=0, p=sysPanel(v,gateName(g),done?"Cleared":`<span class="gateleft">${clock(gateLeft())}</span>`);
+  addHtml(p,`<div class="row" style="flex-wrap:nowrap"><b style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(g.title)}</b><button class="btn" style="flex:none">${done?"Collect loot":"Return to gate"}</button></div>`);
+  p.querySelector(".btn").onclick=()=>{ if(gateLeft()<=0) collectGate(); else { gateHidden=""; gateTick(); } };
+}
+function gateSheet(){
+  sheet((sh,close)=>{
+    const t=today(), qs=questsOn(t).filter(q=>!isDone(q,t));
+    const guess=q=>{ const m=q&&q.title.match(/(\d+)\+?\s*(min|m\b|hr|hour|h\b)/i), n=m?+m[1]*(/^h/i.test(m[2])?60:1):25; const i=GATES.findIndex(G=>G.mins>=n); return i<0?GATES.length-1:i; };
+    const mins=x=>{ const [h,m]=x.split(":").map(Number); return h*60+m; }, n=new Date(), now=n.getHours()*60+n.getMinutes();
+    let q=qs.filter(x=>x.time).sort((a,b)=>Math.abs(mins(a.time)-now)-Math.abs(mins(b.time)-now))[0]||qs[0]||null, skill="school", r=guess(q);
+    sh.innerHTML=`<div class="tabhead"><h2>Enter a gate</h2><button class="edit" aria-label="Close">✕</button></div>
+     <div class="field"><span class="lbl">What are you working on?</span><div id="gQ"></div></div>
+     <div class="field" id="gSW"><span class="lbl">Skill tree</span><div id="gS"></div></div>
+     <div class="field"><span class="lbl">Gate</span><div class="gates" id="gR"></div></div>
+     <button class="btn gold" id="gGo"></button>`;
+    const $=s=>sh.querySelector(s);
+    const draw=()=>{
+      $("#gSW").hidden=!!q; $("#gGo").textContent=`Enter for ${GATES[r].mins} minutes`;
+      $("#gR").innerHTML=GATES.map((G,i)=>`<button type="button" class="${i===r?"on":""}" aria-pressed="${i===r}" style="--rc:${RANKS[i].c}"><b>${RANKS[i].n}</b><span class="num">${G.mins} min</span><span class="note">+${G.xp} XP · ${G.gold}g</span><span class="note">${Math.round(G.chance*100)}% loot</span></button>`).join("");
+      $("#gR").querySelectorAll("button").forEach((b,i)=>b.onclick=()=>{ r=i; draw(); });
+    };
+    $("#gQ").appendChild(pickRow([...qs.map(x=>[x.id,x.title,`var(--${x.skill})`]),["","Free training"]],q?q.id:"",id=>{ q=id?questBy(id):null; r=guess(q); draw(); }));
+    $("#gS").appendChild(pickRow(SK.map(k=>[k,SKILLS[k].name,`var(--${k})`]),skill,k=>skill=k));
+    draw(); $(".edit").onclick=close;
+    $("#gGo").onclick=()=>{ close(); enterGate(r,q,skill); };
+  });
+}
+
+// ---------- weekly report ----------
+const weekStart=d=>addDays(d,-parse(d).getDay());
+function weekStats(a){ // a = the Sunday it starts on
+  const b=addDays(a,6), t=today(), end=b<t?b:t, within=d=>d>=a&&d<=b, xp={}; SK.forEach(k=>xp[k]=0);
+  const w={a,b,xp,done:0,planned:0,daily:0,dailyOf:0,gates:0,mins:0,per:{}};
+  for(const k in S.done){ const [id,d]=k.split("|"); if(!within(d)) continue; const q=questBy(id); w.done++; if(!q) continue; xp[q.skill]+=S.done[k].xp; const p=w.per[id]=w.per[id]||{q,done:0,of:0}; p.done++; p.of++; }
+  for(let d=a;d<=end;d=addDays(d,1)){
+    for(const q of questsOn(d)) if(!isDone(q,d)&&d<t){ const p=w.per[q.id]=w.per[q.id]||{q,done:0,of:0}; p.of++; w.planned++; } // today isn't missed yet
+    if((S.picks[d]||[]).length){ w.dailyOf++; if(S.claims["daily|"+d]) w.daily++; }
+  }
+  w.planned+=w.done;
+  for(const k in S.claims){ const [kind,d]=k.split("|"), c=S.claims[k]; if(kind==="rank"||!within(d)) continue; for(const s in c.xp) xp[s]+=c.xp[s]; if(kind==="gate"){ w.gates++; w.mins+=c.mins||0; } }
+  for(const e of S.log){ // dream XP is only kept in the log
+    const m=e.xp&&e.text.match(/^(?:Hit|Undid hit on|Undid defeat of|Defeated) (.*)$/s); if(!m||!within(ymd(new Date(e.at)))) continue;
+    const x=S.bosses.filter(b=>m[1]===b.title||m[1].startsWith(b.title+": ")).sort((p,q)=>q.title.length-p.title.length)[0]; if(x) xp[x.skill]+=e.xp;
+  }
+  w.total=SK.reduce((n,k)=>n+xp[k],0);
+  w.order=SK.slice().sort((p,q)=>xp[q]-xp[p]||(S.xp[q]||0)-(S.xp[p]||0)); w.best=w.order[0]; w.weak=w.order[SK.length-1];
+  return w;
+}
+function weekFocus(w){
+  const n=SKILLS[w.weak].name, mine=Object.values(w.per).filter(p=>p.q.skill===w.weak&&!p.q.archived), worst=mine.filter(p=>p.done<p.of).sort((p,q)=>p.done/p.of-q.done/q.of||q.of-p.of)[0];
+  if(!w.total) return "Start small: finish one easy quest today and build from there.";
+  if(worst) return `<b>${n}.</b> "${esc(worst.q.title)}" got done ${worst.done} of ${worst.of} time${worst.of>1?"s":""}. ${worst.q.diff==="easy"?"Make it one of your Daily Quest must-dos":"Take it into a Gate"} this week.`;
+  if(!S.quests.some(q=>!q.archived&&q.skill===w.weak&&(q.repeat!=="none"||q.date>=today()))) return `<b>${n}.</b> You have no ${n} quests coming up. Add one small one.`;
+  return mine.length?`<b>${n}.</b> You did everything you planned here, so try adding one more quest.`:`<b>${n}.</b> It earned the least XP, so give it one extra session.`;
+}
+const shortDay=d=>parse(d).toLocaleDateString(undefined,{month:"short",day:"numeric"});
+function weekReport(a){
+  const w=weekStats(a), live=w.b>=today(), before=weekStats(addDays(a,-7)).total, top=Math.max(1,...SK.map(k=>w.xp[k])), diff=w.total-before;
+  const habit=S.quests.filter(q=>!q.archived).map(q=>[q,habitStreak(q)]).sort((p,q)=>q[1]-p[1])[0], days=dayStreak(), row=(l,r)=>`<li><span>${l}</span><span class="num">${r}</span></li>`;
+  sysWindow({head:live?"This week so far":"Weekly report",title:`${shortDay(w.a)} to ${shortDay(w.b)}`,
+    body:`<div><div class="lvnum"><b>${w.total}</b> XP</div>${!live&&before?`<div class="muted">${diff===0?"Same as":Math.abs(diff)+(diff>0?" more than":" less than")} the week before</div>`:""}</div>
+    <div style="display:flex;flex-direction:column;gap:8px">${w.order.map(k=>`<div class="goal" style="text-align:left"><div class="g"><span>${SKILLS[k].name}${w.total&&k===w.best?' <span class="note">strongest</span>':w.total&&k===w.weak?' <span class="note">weakest</span>':""}</span><span class="num">${w.xp[k]}</span></div><div class="bar s"><i style="width:${Math.max(0,w.xp[k])/top*100}%;background:var(--${k})"></i></div></div>`).join("")}</div>
+    <ul>${row("Quests done",`${w.done}/${w.planned}`)}${w.dailyOf?row("Daily Quests cleared",`${w.daily}/${w.dailyOf}`):""}${w.gates?row("Gates cleared",`${w.gates} · ${w.mins} min`):""}${row("Day streak",days)}${habit&&habit[1]>1?row("Best habit: "+esc(habit[0].title),habit[1]+" in a row"):""}</ul>
+    <div style="text-align:left"><div class="lbl" style="color:var(--sys)">Suggested focus</div>${weekFocus(w)}</div>`,ok:"Continue"});
+}
+function reportPanel(v){
+  const wk=weekStart(today()), p=sysPanel(v,"Weekly report","");
+  addHtml(p,`<div class="note">A new report arrives every Sunday.</div><div class="row"><button class="btn ghost sm">Last week</button><button class="btn ghost sm">This week so far</button></div>`);
+  const [x,y]=p.querySelectorAll(".btn"); x.onclick=()=>weekReport(addDays(wk,-7)); y.onclick=()=>weekReport(wk);
 }
 
 // ---------- UI helpers ----------
@@ -1152,7 +1346,7 @@ function vCalendar(v){
   v.appendChild(all);
 }
 function vSkills(v){
-  rankPanel(v);
+  rankPanel(v); reportPanel(v);
   const p=document.createElement("section"); p.className="panel";
   p.innerHTML=`<div class="tabhead"><h2>Skill trees</h2><span class="lbl num">${totalXp()} XP total</span></div>`;
   const g=document.createElement("div"); g.className="skills";
@@ -1203,7 +1397,7 @@ function stepToggle(b,i,on){
   if(on) toast(`Hit! +40 ${SKILLS[b.skill].name} XP · +10 gold`,`var(--${b.skill})`);
   const all=b.steps.every(x=>x.d);
   if(all&&!b.defeated){ b.defeated=true; S.xp[b.skill]+=250; S.gold+=100; logIt(`Defeated ${b.title}`,250,100); save(); render(); sysWindow({head:"Boss defeated",title:b.title,body:`<ul><li><span>${SKILLS[b.skill].name} XP</span><span>+250</span></li><li><span>Gold</span><span>+100</span></li></ul>`,ok:"Collect"}); return; }
-  if(!all&&b.defeated){ b.defeated=false; S.xp[b.skill]=Math.max(0,S.xp[b.skill]-250); S.gold=Math.max(0,S.gold-100); }
+  if(!all&&b.defeated){ b.defeated=false; S.xp[b.skill]=Math.max(0,S.xp[b.skill]-250); S.gold=Math.max(0,S.gold-100); logIt(`Undid defeat of ${b.title}`,-250,-100); }
   save(); render();
 }
 function vLoot(v){
@@ -1283,7 +1477,7 @@ function render(){
   installBanner(v);
   if(onboarding){ vOnboard(v); return; }
   ({today:vToday,calendar:vCalendar,skills:vSkills,bosses:vBosses,loot:vLoot})[tab](v);
-  checkLevel(); announce();
+  checkLevel(); announce(); gateTick();
 }
 
 // ---------- sheets ----------
@@ -1398,6 +1592,7 @@ function scheduleReminders(){
   if(!S||!S.rem||!S.rem.on||onboarding||!CAN_NOTIFY||Notification.permission!=="granted") return;
   const now=Date.now();
   const at=(when,fn)=>{ const ms=when-now; if(ms>0&&ms<36e5*30) remTimers.push(setTimeout(fn,ms)); };
+  if(S.gate){ const g=S.gate; at(g.start+g.mins*6e4,()=>notify("Gate cleared",`${g.title}: open Life RPG to collect your loot.`,"gate|"+g.id)); }
   for(const day of [today(), addDays(today(),1)]){
     for(const q of questsOn(day)){
       if(!q.time) continue;
@@ -1634,7 +1829,8 @@ document.getElementById("settingsBtn").onclick=()=>{ if(S) settingsSheet(); };
 
 // re-render at midnight / when returning to the tab
 let lastDay=today();
-document.addEventListener("visibilitychange",()=>{ if(document.hidden||!S) return; if(today()!==lastDay){ lastDay=today(); selDay=today(); render(); } announce(); scheduleReminders(); });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden||!S) return; if(today()!==lastDay){ lastDay=today(); selDay=today(); render(); } announce(); gateTick(); scheduleReminders(); });
+setInterval(gateTick,1000);
 setInterval(()=>{
   if(document.hidden||!S||mode==="loading"||onboarding) return;
   if(today()!==lastDay&&!sheetOpen()){ lastDay=today(); selDay=today(); render(); }
