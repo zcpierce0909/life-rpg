@@ -624,11 +624,11 @@ setInterval(()=>{ if(!document.hidden&&!syncBusy) queueSync(0); },30000);
 function occurs(q, day){
   if(q.archived) return false;
   if(day<q.date) return false;
-  const w=parse(day).getDay();
-  if(q.repeat==="none") return day===q.date;
-  if(q.repeat==="daily") return true;
-  if(q.repeat==="weekdays") return w>0&&w<6;
-  if(q.repeat==="weekly") return (q.days||[]).includes(w);
+  const w=parse(day).getDay(), r=q.was&&day<q.was.until?q.was:q; // days before a schedule change keep the old schedule, so streaks survive
+  if(r.repeat==="none") return day===q.date;
+  if(r.repeat==="daily") return true;
+  if(r.repeat==="weekdays") return w>0&&w<6;
+  if(r.repeat==="weekly") return (r.days||[]).includes(w);
   return false;
 }
 const questsOn = day => S.quests.filter(q=>occurs(q,day)).sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
@@ -767,9 +767,61 @@ function pips(day){
   return questsOn(day).slice(0,6).map(q=>`<span class="pip${isDone(q,day)?"":" o"}" style="--c:var(--${q.skill})"></span>`).join("");
 }
 
+// ---------- suggested quest times (set in one tap; bump PLAN_ID to offer a new set) ----------
+const PLAN_ID="2026-12-30";
+const PLAN=[ // find by name, or by the time it used to have if it was renamed
+  {n:"Pre-market prep",skill:"trading",re:/pre.?market|watch ?list/i,old:"08:30",time:"08:00"},
+  {n:"Study session",skill:"school",re:/study/i,old:"19:00",time:"12:30",repeat:"weekly",days:[1,3,5]},
+  {n:"Journal trades",skill:"trading",re:/journal/i,old:"16:30",time:"16:30"},
+  {n:"Workout",skill:"fitness",re:/work ?-?out/i,old:"07:00",time:"22:00"}
+];
+const PLAN_REM={morning:["Morning check-in","07:45"],evening:["Evening nudge","22:45"]};
+const nice=t=>{ if(!t) return "no time"; const [h,m]=t.split(":").map(Number); return `${h%12||12}:${pad(m)} ${h<12?"AM":"PM"}`; };
+const daysText=q=>q.repeat==="weekly"?(q.days||[]).slice().sort().map(i=>DOW[i]).join(", "):REPEAT[q.repeat];
+function planChanges(){
+  const live=S.quests.filter(q=>!q.archived&&q.repeat!=="none"), changes=[], missing=[];
+  for(const p of PLAN){
+    const mine=live.filter(q=>q.skill===p.skill), named=mine.filter(q=>p.re.test(q.title));
+    const hit=named.length?named:mine.filter(q=>q.time===p.old&&!PLAN.some(o=>o!==p&&o.re.test(q.title)));
+    if(hit.length!==1){ missing.push(p); continue; } // none, or can't tell which: leave it alone
+    const q=hit[0], newDays=!!p.repeat&&!(q.repeat===p.repeat&&same((q.days||[]).slice().sort(),p.days));
+    if(q.time!==p.time||newDays) changes.push({q,p,newDays});
+  }
+  const rem=Object.keys(PLAN_REM).filter(k=>S.rem[k]!==PLAN_REM[k][1]);
+  return {changes,missing,rem};
+}
+function applyPlan(){
+  const {changes,rem}=planChanges(), t=today();
+  for(const {q,p,newDays} of changes){
+    if(newDays){
+      if(q.date<t||isDone(q,t)) q.was={until:isDone(q,t)?addDays(t,1):t,repeat:q.repeat,days:(q.days||[]).slice()};
+      q.repeat=p.repeat; q.days=p.days.slice();
+    }
+    q.time=p.time;
+  }
+  for(const k of rem) S.rem[k]=PLAN_REM[k][1];
+  S.plan=PLAN_ID; save(); render(); toast("New quest times set","var(--good)");
+}
+function planPanel(v){
+  if(S.plan===PLAN_ID) return;
+  try{ if(localStorage.getItem("life-rpg-hide-plan")===PLAN_ID+today()) return; }catch(e){}
+  const {changes,missing,rem}=planChanges(); if(!changes.length&&!rem.length) return;
+  const p=document.createElement("section"); p.className="panel"; p.style.borderColor="var(--gold)"; p.style.marginBottom="14px";
+  const row=(a,b)=>`<div class="row" style="gap:10px;flex-wrap:nowrap;font-size:14px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a)}</span><span style="text-align:right">${esc(b)}</span></div>`;
+  p.innerHTML=`<div class="tabhead"><h2>New quest times ready</h2></div>`+
+    changes.map(c=>row(c.q.title,(c.q.time===c.p.time?"":nice(c.q.time)+" → ")+nice(c.p.time)+(c.newDays?", "+daysText(c.p):""))).join("")+
+    rem.map(k=>row(PLAN_REM[k][0],nice(S.rem[k])+" → "+nice(PLAN_REM[k][1]))).join("")+
+    (missing.length?`<div class="note">Couldn't tell which quest is ${esc(missing.map(m=>m.n).join(" or "))}, so that stays as it is.</div>`:"")+
+    `<div class="row"><button class="btn gold" id="planGo">Set new times</button><button class="btn ghost" id="planNo">Not now</button></div>`;
+  p.querySelector("#planGo").onclick=applyPlan;
+  p.querySelector("#planNo").onclick=()=>{ try{ localStorage.setItem("life-rpg-hide-plan",PLAN_ID+today()); }catch(e){} p.remove(); };
+  v.appendChild(p);
+}
+
 // ---------- views ----------
 function vToday(v){
   const t=today();
+  planPanel(v);
   // week strip
   const p=document.createElement("section"); p.className="panel";
   const start=addDays(t,-parse(t).getDay());
