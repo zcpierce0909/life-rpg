@@ -85,6 +85,7 @@
   --bg:#12131c; --panel:#1b1d2a; --panel2:#232637; --line:#30344a;
   --fg:#e9e7f2; --muted:#9a9cb4; --gold:#f2c14e; --accent:#8b7cf6; --good:#4fd08b; --bad:#ff6b6b;
   --fitness:#ff7a59; --trading:#4cc9f0; --money:#f2c14e; --school:#a78bfa; --career:#4fd08b;
+  --sys:#5cc8ff;
   --display:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;
   --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
   --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -218,10 +219,42 @@ nav button.on svg{color:var(--gold)}
 
 /* toast / level up */
 #toasts{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;width:min(92%,420px);pointer-events:none}
-.toast{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--c,var(--gold));border-radius:10px;padding:10px 12px;font-size:14px;animation:pop .25s ease-out}
-.lvup{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#000c;padding:16px}
-.lvup .card{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center;animation:pop .35s ease-out}
-.lvup .big{font-family:var(--display);font-size:44px;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 24px #f2c14e66}
+.toast{background:#0d1c30f2;border:1px solid #2f7fb8;border-left:4px solid var(--c,var(--gold));border-radius:6px;box-shadow:0 0 16px #39b6ff40;padding:10px 12px;font-size:14px;animation:pop .25s ease-out}
+/* The System: glowing windows, ranks, daily quest */
+.syspan{--c:var(--sys);position:relative;background:linear-gradient(180deg,#0d2036,#0b1526);border:1px solid #2f7fb8;border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 18px #39b6ff2e,inset 0 0 26px #39b6ff14}
+.syspan.pen{--sys:#ff5d73;background:linear-gradient(180deg,#2c1019,#190b12);border-color:#b83a50;box-shadow:0 0 18px #ff5d7333,inset 0 0 26px #ff5d7314}
+.syspan .q{background:#ffffff0b}
+.syspan .bar{background:#050b14;border-color:#24557c}
+.syspan .bar i{background:var(--sys)}
+.syshead{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--sys)}
+.syshead .mark{width:20px;height:20px;border:1.5px solid var(--sys);transform:rotate(45deg);display:grid;place-items:center;flex:none;margin:0 4px}
+.syshead .mark b{transform:rotate(-45deg);font-size:12px;line-height:1}
+.syspan .btn{background:var(--sys);color:#04121f}
+.syspan .btn.ghost{background:transparent;color:var(--fg);border-color:#2f7fb8}
+.rank{width:42px;height:46px;flex:none;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:22px;color:var(--rc);background:var(--panel2);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);border:none;padding:0;box-shadow:inset 0 0 14px var(--rc)}
+.rank.xl{width:112px;height:124px;font-size:64px;text-shadow:0 0 24px var(--rc)}
+.ladder{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;justify-items:center;text-align:center;font-size:11px;color:var(--muted)}
+.ladder .off{opacity:.35}
+.goal{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.goal .g{display:flex;justify-content:space-between;gap:10px}
+.goal.ok .num{color:var(--good)}
+.sysveil{position:fixed;inset:0;z-index:70;display:grid;place-items:center;background:#02060ecc;padding:16px;overflow:auto}
+.sysveil .syspan{width:100%;max-width:400px;padding:20px 18px;gap:14px;text-align:center;align-items:stretch;animation:sysopen .32s cubic-bezier(.2,.9,.3,1);box-shadow:0 0 44px #39b6ff66,inset 0 0 40px #39b6ff1f}
+.sysveil .syspan.pen{box-shadow:0 0 44px #ff5d7366,inset 0 0 40px #ff5d731f}
+.sysveil .syspan::before,.sysveil .syspan::after{content:"";position:absolute;width:26px;height:26px;border:2px solid var(--sys)}
+.sysveil .syspan::before{top:-5px;left:-5px;border-right:0;border-bottom:0}
+.sysveil .syspan::after{bottom:-5px;right:-5px;border-left:0;border-top:0}
+.sysveil .syshead{justify-content:center;font-size:14px}
+.sysveil h2{font-size:20px;text-shadow:0 0 14px var(--sys)}
+.sysveil ul{list-style:none;margin:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.sysveil li{display:flex;gap:10px;justify-content:space-between;border-bottom:1px solid #ffffff14;padding-bottom:8px;overflow-wrap:anywhere}
+.sysveil li span:last-child{color:var(--sys);flex:none}
+.sysveil .rank{justify-self:center;align-self:center}
+.lvbig{font-family:var(--display);font-weight:700;font-size:clamp(46px,15vw,64px);line-height:1;letter-spacing:.04em;color:#e8f7ff;text-shadow:0 0 12px var(--sys),0 0 44px var(--sys);animation:lvpulse 1.8s ease-in-out infinite alternate}
+.lvnum{font-family:var(--mono);font-size:26px}
+.lvnum b{color:var(--gold)}
+@keyframes sysopen{0%{transform:scale(.7,.02);opacity:0}55%{transform:scale(1,.04);opacity:1}100%{transform:none}}
+@keyframes lvpulse{to{text-shadow:0 0 20px var(--sys),0 0 70px var(--sys)}}
 @keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tabhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -249,6 +282,7 @@ textarea.code{font-family:var(--mono);word-break:break-all}
         <h1 id="hName">Zach</h1>
         <div class="title" id="hTitle">Novice Adventurer</div>
       </div>
+      <button class="rank" id="hRank" aria-label="Hunter rank">E</button>
       <button class="edit" id="settingsBtn" aria-label="Settings">⚙</button>
     </div>
     <div>
@@ -337,6 +371,7 @@ function fresh(name){
   return {v:1,era:0,name:name||"Zach",created:today(),xp:{fitness:0,trading:0,money:0,school:0,career:0},gold:0,
     quests:[],done:{},bosses:[],inv:{},trophies:{},equipped:[],buffs:{potion:0,elixir:0},
     rewards:[{id:uid(),t:"Cheat meal",cost:80},{id:uid(),t:"Guilt-free gaming night",cost:120},{id:uid(),t:"Buy new gear or clothes",cost:500}],
+    rank:0,exam:null,claims:{},picks:{},sys:{start:"",intro:false,daily:"",pen:""},
     log:[], rem:{on:false,lead:0,morning:"08:00",evening:"21:00"}};
 }
 function starter(s){
@@ -373,6 +408,8 @@ function chip(){
 function prune(){
   const cut = addDays(today(),-400);
   for(const k in S.done){ if(k.split("|")[1]<cut) delete S.done[k]; }
+  for(const k in S.claims){ const [kind,d]=k.split("|"); if(kind!=="rank"&&d<cut) delete S.claims[k]; }
+  for(const d in S.picks) if(d<addDays(today(),-14)) delete S.picks[d];
   if(S.log.length>300) S.log=S.log.slice(-300);
 }
 function save(){ saveHere(); queueSync(); }
@@ -394,6 +431,7 @@ function boot(){
 function normalize(){
   const f=fresh(S.name);
   for(const k in f) if(S[k]===undefined) S[k]=f[k];
+  for(const k in f.sys) if(S.sys[k]===undefined) S.sys[k]=f.sys[k];
   for(const k in f.rem) if(S.rem[k]===undefined) S.rem[k]=f.rem[k];
   for(const k of SK) if(S.xp[k]===undefined) S.xp[k]=0;
 }
@@ -439,6 +477,21 @@ function mergeSaves(b,l,r){
     const fix=f=>(keep||none)[f]+(B||none)[f]-(L||none)[f]-(R||none)[f];
     m.xp[q.skill]=(m.xp[q.skill]||0)+fix("xp"); m.gold+=fix("gold");
   }
+
+  // The System's one-time rewards (daily quest, penalty quest, rank-up) follow the same rule. Older saves don't have them
+  m.claims={}; const bc=b.claims||{}, lc=l.claims||{}, rc=r.claims||{};
+  for(const k of keysOf(bc,lc,rc)){
+    const B=bc[k], L=lc[k], R=rc[k], keep = L&&R ? (B&&!same(L,B)&&same(R,B)?L:R) : B ? undefined : (L||R);
+    if(keep) m.claims[k]=keep;
+    const [kind,day]=k.split("|"); if(kind!=="rank"&&day<old) continue;
+    const xp=(c,s)=>c&&c.xp[s]||0, g=c=>c?c.gold:0;
+    for(const s of SK) m.xp[s]=(m.xp[s]||0)+xp(keep,s)+xp(B,s)-xp(L,s)-xp(R,s);
+    m.gold+=g(keep)+g(B)-g(L)-g(R);
+  }
+  m.picks=mergeFields(b.picks||{},l.picks||{},r.picks||{});
+  m.sys=mergeFields(b.sys||{},l.sys||{},r.sys||{});
+  const starts=[l.sys,r.sys].map(x=>x&&x.start).filter(Boolean).sort(); if(starts.length) m.sys.start=starts[0];
+  m.rank=Math.max(l.rank||0,r.rank||0); if(!m.exam||m.exam.to<=m.rank) m.exam=null;
 
   // dreams: steps are matched by their text
   const named=a=>{ const n={}; return (a||[]).map(s=>{ n[s.t]=(n[s.t]||0)+1; return {k:s.t+"#"+n[s.t],t:s.t,d:!!s.d}; }); };
@@ -528,7 +581,7 @@ async function syncNow(){
       await gh("/gists/"+Y.gist,{method:"PATCH",body:JSON.stringify({files:packed({rev,anc:[far.rev,...far.anc].slice(0,3000),state:mine})})},Y.token);
       if(Y===me&&!same(mine,shared(S))) syncAgain=true;
     }
-    if(Y===me){ Y.at=Date.now(); keepY(); syncMsg=""; }
+    if(Y===me){ Y.at=Date.now(); keepY(); syncMsg=""; announce(); }
   }catch(e){
     if(Y===me){ syncMsg=e.kind==="offline"?"offline":e.kind?e.message:"Sync stopped: "+e.message; if(syncMsg==="offline") syncAgain="slow"; }
   }finally{
@@ -652,7 +705,7 @@ function dayStreak(){
   return n;
 }
 function bonusPct(skill){
-  let p=0;
+  let p=(S.rank||0)*RANK_PCT;
   for(const g of S.equipped){ const G=GADGETS[g]; if(!G) continue; if(G.skill===skill||G.skill==="all") p+=G.pct; }
   return p;
 }
@@ -664,7 +717,7 @@ function complete(q, day){
     const r=S.done[key]; S.xp[q.skill]=Math.max(0,(S.xp[q.skill]||0)-r.xp); S.gold=Math.max(0,S.gold-r.gold);
     delete S.done[key]; logIt(`Undid "${q.title}"`,-r.xp,-r.gold); save(); render(); return;
   }
-  const beforeChar=charLv().level, beforeSk=skillLv(q.skill).level;
+  const beforeSk=skillLv(q.skill).level;
   let xp=DIFF[q.diff].xp;
   const streak=habitStreak(q);
   const streakBonus = q.repeat!=="none" ? Math.min(50, streak*5) : 0; // +5% per streak day up to 50%
@@ -678,12 +731,11 @@ function complete(q, day){
   logIt(`Completed "${q.title}"`,xp,gold);
   toast(`+${xp} ${SKILLS[q.skill].name} XP · +${gold} gold${potion?" · potion used":""}${elixir?" · elixir used":""}${streakBonus?` · streak +${streakBonus}%`:""}`, `var(--${q.skill})`);
   rollLoot(q.diff);
-  const ac=charLv().level, as=skillLv(q.skill).level;
   save(); render();
-  if(ac>beforeChar) levelUp(`Level ${ac}`, `You are now a ${charTitle()}.`);
-  else if(as>beforeSk){
+  const as=skillLv(q.skill).level;
+  if(as>beforeSk){
     const perk=SKILLS[q.skill].perks.find(p=>p[0]===as);
-    levelUp(`${SKILLS[q.skill].name} ${as}`, perk?`New title unlocked: ${perk[1]}`:`${SKILLS[q.skill].stat} increased.`);
+    sysWindow({head:"Skill up",title:`${SKILLS[q.skill].name} reached level ${as}`,body:`<div>${perk?`New title unlocked: <b>${esc(perk[1])}</b>`:`${SKILLS[q.skill].stat} increased.`}</div>`,ok:"Continue"});
   }
 }
 function rollLoot(diff){
@@ -700,16 +752,224 @@ function rollLoot(diff){
 }
 function logIt(text,xp,gold){ S.log.push({at:Date.now(),text,xp:xp||0,gold:gold||0}); }
 
+// ---------- The System: daily quest, penalty zone, hunter rank ----------
+const RANK_PCT=5; // bonus XP per rank
+const RANKS=[
+  {n:"E",lv:1,c:"#9a9cb4"},
+  {n:"D",lv:3,c:"#4fd08b",exam:{daily:3,fit:3,all:10}},
+  {n:"C",lv:6,c:"#5cc8ff",exam:{daily:4,fit:3,all:15,trees:3}},
+  {n:"B",lv:10,c:"#a78bfa",exam:{daily:5,fit:4,all:20,trees:3}},
+  {n:"A",lv:15,c:"#ff7a59",exam:{daily:6,fit:4,all:25,trees:4}},
+  {n:"S",lv:20,c:"#f2c14e",exam:{daily:7,fit:5,all:30,trees:5}}
+];
+const GOALS={daily:"Clear the Daily Quest",fit:"Finish Fitness quests",all:"Finish quests of any kind",trees:"Train different skill trees"};
+const MAKEUP={fitness:"Take a 10 minute walk",trading:"Review one chart and write one line about it",money:"Check your balance and log yesterday's spending",school:"Review your notes for 10 minutes",career:"Save one job post or message one person"};
+const DAILY_XP=10, DAILY_GOLD=15, PENALTY_XP=10, EXAM_DAYS=7;
+const questBy=id=>S.quests.find(q=>q.id===id);
+const running=()=>mode!=="loading"&&!onboarding&&!!S;
+const syncedToday=()=>!Y||(Y.at&&ymd(new Date(Y.at))===today()); // don't call something missed until the other device has had its say
+function timeLeft(){ const n=new Date(), m=Math.max(1,Math.ceil((new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n)/6e4)); return `${Math.floor(m/60)}h ${pad(m%60)}m left`; }
+
+// Which quests are the day's must-dos. The same save gives the same answer on every device.
+function choosePicks(day){
+  const on=S.quests.filter(q=>q.repeat!=="none"&&occurs(q,day)).sort((a,b)=>DIFF[b.diff].xp-DIFF[a.diff].xp||(a.id<b.id?-1:1));
+  if(S.quests.some(q=>q.must&&!q.archived)) return on.filter(q=>q.must).map(q=>q.id);
+  const [y,m,d]=day.split("-").map(Number), turn=Math.round(Date.UTC(y,m-1,d)/864e5), rest=SK.filter(k=>k!=="fitness"&&on.some(q=>q.skill===k));
+  const order=["fitness",...rest.map((_,i)=>rest[(i+turn)%rest.length])], first=order.map(k=>on.find(q=>q.skill===k)).filter(Boolean);
+  return [...first,...on.filter(q=>!first.includes(q))].slice(0,3).map(q=>q.id);
+}
+const todayPicks=()=>(S.picks[today()]||[]).filter(questBy);
+
+function claim(key,xp,gold,text,extra){
+  S.claims[key]={xp,gold,at:Date.now(),...extra}; let sum=0;
+  for(const k in xp){ S.xp[k]=(S.xp[k]||0)+xp[k]; sum+=xp[k]; }
+  S.gold+=gold; logIt(text,sum,gold);
+}
+function unclaim(key,text){
+  const c=S.claims[key]; let sum=0; delete S.claims[key];
+  for(const k in c.xp){ S.xp[k]=Math.max(0,(S.xp[k]||0)-c.xp[k]); sum+=c.xp[k]; }
+  S.gold=Math.max(0,S.gold-c.gold); logIt(text,-sum,-c.gold);
+}
+// Runs before every draw: fixes each day's must-dos in place, then pays (or takes back) the Daily Quest reward
+function settle(){
+  if(!running()) return;
+  const t=today(); let changed=false;
+  if(!S.sys.start){ S.sys.start=t; changed=true; }
+  for(let i=EXAM_DAYS-1;i>=0;i--){
+    const d=addDays(t,-i); if(d<S.sys.start) continue;
+    let ids=S.picks[d];
+    if(d===t){ ids=(ids||[]).filter(id=>{ const q=questBy(id); return q&&(isDone(q,d)||occurs(q,d)); }); if(!ids.length) ids=choosePicks(d); }
+    else if(!ids) ids=choosePicks(d);
+    if(!same(S.picks[d],ids)){ S.picks[d]=ids; changed=true; }
+    const key="daily|"+d, full=ids.length>0&&ids.every(id=>S.done[id+"|"+d]);
+    if(full&&!S.claims[key]){
+      const xp={}; for(const id of ids){ const q=questBy(id); if(q) xp[q.skill]=(xp[q.skill]||0)+DAILY_XP; }
+      claim(key,xp,DAILY_GOLD,"Cleared the Daily Quest"); changed=true;
+      sysWindow({head:"Quest complete",title:d===t?"Daily Quest cleared":`Daily Quest cleared for ${fmtDay(d)}`,
+        body:`<ul>${Object.keys(xp).map(k=>`<li><span>${SKILLS[k].name} XP</span><span>+${xp[k]}</span></li>`).join("")}<li><span>Gold</span><span>+${DAILY_GOLD}</span></li></ul>`,ok:"Collect"});
+    } else if(!full&&S.claims[key]){ unclaim(key,"Daily Quest reopened"); changed=true; }
+  }
+  if(changed) save();
+}
+
+function penalty(){
+  const t=today(), y=addDays(t,-1), c=S.claims["penalty|"+t];
+  if(c) return {skill:c.skill,done:true};
+  if(!S.sys.start||y<S.sys.start) return null;
+  const missed=(S.picks[y]||[]).filter(id=>!S.done[id+"|"+y]).map(questBy).filter(Boolean);
+  return missed.length?{skill:missed[0].skill,done:false,missed}:null;
+}
+function togglePenalty(){
+  const p=penalty(); if(!p) return; const key="penalty|"+today();
+  if(p.done) unclaim(key,"Undid the Penalty Quest");
+  else { claim(key,{[p.skill]:PENALTY_XP},0,"Escaped the Penalty Zone",{skill:p.skill}); toast(`You escaped the Penalty Zone. +${PENALTY_XP} ${SKILLS[p.skill].name} XP`,"var(--good)"); }
+  save(); render();
+}
+
+const nextRank=()=>RANKS[S.rank+1];
+const examEnd=()=>addDays(S.exam.start,EXAM_DAYS-1);
+function examGoals(){
+  const a=S.exam.start, b=examEnd(), within=d=>d>=a&&d<=b, trees=new Set(), have={daily:0,fit:0,all:0,trees:0};
+  for(const k in S.claims){ const [kind,d]=k.split("|"); if(kind==="daily"&&within(d)) have.daily++; }
+  for(const k in S.done){ const [id,d]=k.split("|"); if(!within(d)) continue; const q=questBy(id); if(!q) continue; have.all++; trees.add(q.skill); if(q.skill==="fitness") have.fit++; }
+  have.trees=trees.size;
+  return S.exam.goals.map(g=>({...g,have:Math.min(g.n,have[g.k])}));
+}
+const examMet=()=>!!S.exam&&examGoals().every(g=>g.have>=g.n);
+function startExam(){
+  const R=nextRank(); if(!R||S.exam||charLv().level<R.lv) return;
+  // never ask for more than the player's own schedule allows
+  let days=0,fit=0,all=0; const trees=new Set();
+  for(let i=0;i<EXAM_DAYS;i++){ const d=addDays(today(),i), qs=questsOn(d); if(choosePicks(d).length) days++; all+=qs.length; qs.forEach(q=>{ trees.add(q.skill); if(q.skill==="fitness") fit++; }); }
+  const cap={daily:Math.max(1,days),fit:Math.max(1,fit),all:Math.max(5,Math.ceil(all*.8)),trees:Math.max(1,trees.size)};
+  S.exam={to:S.rank+1,start:today(),goals:Object.entries(R.exam).map(([k,n])=>({k,n:Math.min(n,cap[k])}))};
+  logIt(`Started the ${R.n}-Rank exam`); save(); render();
+  sysWindow({head:"Exam started",title:`${R.n}-Rank exam`,body:`<ul>${S.exam.goals.map(g=>`<li><span>${GOALS[g.k]}</span><span class="num">${g.n}</span></li>`).join("")}</ul><div>You have until the end of ${esc(fmtDay(examEnd()))}. Anything you finished today already counts.</div>`,ok:"Begin"});
+}
+function rankUp(){
+  if(!examMet()) return; const n=S.exam.to, R=RANKS[n], gold=n*100;
+  S.exam=null; S.rank=n; if(!S.claims["rank|"+n]) claim("rank|"+n,{},gold,`Promoted to ${R.n}-Rank`);
+  save(); render();
+  sysWindow({head:"Rank up",title:`You are now ${R.n}-Rank`,top:`<div class="rank xl" style="--rc:${R.c}">${R.n}</div>`,
+    body:`<ul><li><span>Permanent bonus on all XP</span><span>+${n*RANK_PCT}%</span></li><li><span>Gold</span><span>+${gold}</span></li></ul>`,ok:"Rise"});
+}
+
+// ---- windows: one at a time, in order
+let sysQueue=[], sysOpen=false;
+function sysWindow(w){ sysQueue.push(w); if(!sysOpen) nextWindow(); }
+function nextWindow(){
+  const w=sysQueue.shift(); if(!w){ sysOpen=false; return; } sysOpen=true;
+  const v=document.createElement("div"), born=Date.now(); v.className="sysveil";
+  v.innerHTML=`<div class="syspan${w.pen?" pen":""}" role="dialog" aria-modal="true"><div class="syshead"><span class="mark"><b>!</b></span>${esc(w.head)}</div>${w.top||""}${w.title?`<h2>${esc(w.title)}</h2>`:""}${w.body||""}<button class="btn">${esc(w.ok||"OK")}</button></div>`;
+  const box=v.firstElementChild; box.setAttribute("aria-label",w.head+(w.title?": "+w.title:""));
+  const close=go=>{ if(Date.now()-born<350) return; document.removeEventListener("keydown",esckey); v.remove(); if(go&&w.go) w.go(); nextWindow(); };
+  const esckey=e=>{ if(e.key==="Escape") close(false); };
+  document.addEventListener("keydown",esckey);
+  v.onclick=e=>{ if(e.target===v) close(false); };
+  const b=box.querySelector(".btn"); b.onclick=()=>close(true);
+  document.body.appendChild(v); b.focus({preventScroll:true});
+}
+let lvSave=null, lvSeen=0;
+function checkLevel(){ // stays quiet when a save is loaded or arrives from another device
+  const lv=charLv().level; if(!running()||lvSave!==S){ lvSave=S; lvSeen=lv; return; }
+  const was=lvSeen; lvSeen=lv; if(lv<=was) return;
+  const R=nextRank(), got=[];
+  if(MAX_SLOTS(lv)>MAX_SLOTS(was)) got.push(["Gadget slot","+"+(MAX_SLOTS(lv)-MAX_SLOTS(was))]);
+  if(R&&!S.exam&&lv>=R.lv) got.push([`${R.n}-Rank exam`,"Unlocked"]);
+  sysWindow({head:"Notice",top:`<div class="lvbig">LEVEL UP</div><div class="lvnum">${was} → <b>${lv}</b></div>`,
+    body:`<div>You are now a ${esc(charTitle())}.</div>${got.length?`<ul>${got.map(g=>`<li><span>${g[0]}</span><span>${g[1]}</span></li>`).join("")}</ul>`:""}`,ok:"Continue"});
+}
+function announce(){
+  if(!running()||document.hidden||sheetOpen()) return;
+  const t=today(); let changed=false;
+  if(!S.sys.intro){
+    S.sys.intro=true; changed=true;
+    sysWindow({head:"The System",title:`Welcome, ${S.name}`,body:`<div>You have been chosen as a Player. From today, the System will watch your progress.</div><ul><li><span>Clear a Daily Quest each day</span><span>Bonus XP</span></li><li><span>Miss it and enter the Penalty Zone</span><span>1 make-up</span></li><li><span>Pass exams to raise your rank</span><span>E to S</span></li></ul>`,ok:"Accept"});
+  }
+  if(S.exam&&examMet()&&!S.exam.told){
+    S.exam.told=true; changed=true; const n=RANKS[S.exam.to].n;
+    sysWindow({head:"Exam passed",title:`${n}-Rank is yours`,body:`<div>Every goal is complete.</div>`,ok:`Claim ${n}-Rank`,go:rankUp});
+  } else if(S.exam&&!examMet()&&t>examEnd()&&syncedToday()){
+    const n=RANKS[S.exam.to].n; S.exam=null; changed=true; logIt(`Ran out of time on the ${n}-Rank exam`);
+    sysWindow({head:"Exam over",title:`${n}-Rank exam not cleared`,body:`<div>You keep everything you earned. Retake it whenever you're ready.</div>`,ok:"Got it"});
+  }
+  const p=penalty();
+  if(p&&!p.done&&S.sys.pen!==t&&syncedToday()){
+    S.sys.pen=t; changed=true;
+    sysWindow({pen:true,head:"Penalty Zone",title:"Yesterday's Daily Quest was not cleared",body:`<ul><li><span>${esc(MAKEUP[p.skill])}</span><span>+${PENALTY_XP} XP</span></li></ul><div>Finish this today to escape. If you did yesterday's quests and forgot to check them off, tap yesterday in the Calendar tab.</div>`,ok:"Accept"});
+  }
+  const ids=todayPicks();
+  if(ids.length&&S.sys.daily!==t&&!S.claims["daily|"+t]){
+    S.sys.daily=t; changed=true;
+    sysWindow({head:"New quest",title:"The Daily Quest has arrived",body:`<ul>${ids.map(id=>{ const q=questBy(id); return `<li><span>${esc(q.title)}</span><span>${isDone(q,t)?"Done":SKILLS[q.skill].stat}</span></li>`; }).join("")}</ul><div>Reward: +${DAILY_XP} XP for each quest and ${DAILY_GOLD} gold.<br><span class="muted">Leave it unfinished and the Penalty Zone opens tomorrow.</span></div>`,ok:"Accept"});
+  }
+  if(changed){ save(); if(tab==="today"||tab==="skills") render(); }
+}
+
+// ---- panels
+function sysPanel(v,head,right,pen){
+  const p=document.createElement("section"); p.className="syspan"+(pen?" pen":""); p.style.marginBottom="14px";
+  p.innerHTML=`<div class="syshead"><span class="mark"><b>!</b></span><span style="flex:1">${head}</span><span class="num" style="letter-spacing:0;text-transform:none">${right||""}</span></div>`;
+  v.appendChild(p); return p;
+}
+const addHtml=(p,h)=>p.insertAdjacentHTML("beforeend",h);
+function systemPanels(v){
+  if(!running()) return;
+  const t=today(), pen=penalty(), left=`<span class="sysleft">${timeLeft()}</span>`;
+  if(pen&&(pen.done||syncedToday())){
+    const p=sysPanel(v,pen.done?"Penalty cleared":"Penalty Zone",pen.done?"":left,true);
+    addHtml(p,`<div class="q${pen.done?" done":""}" style="--c:var(--sys)"><button class="check" aria-label="${pen.done?"Undo":"Complete"} penalty quest">${pen.done?"✓":""}</button><div class="t"><div>${esc(MAKEUP[pen.skill])}</div><div class="meta"><span>Make-up quest</span><span>${PENALTY_XP} XP</span></div></div></div>`);
+    p.querySelector(".check").onclick=togglePenalty;
+  }
+  const ids=todayPicks(), any=S.quests.some(q=>!q.archived&&q.repeat!=="none");
+  if(any){
+    const n=ids.filter(id=>isDone(questBy(id),t)).length, full=ids.length&&n===ids.length;
+    const p=sysPanel(v,"Daily Quest",ids.length?(full?"Cleared":left):"");
+    if(ids.length){ addHtml(p,`<div class="bar s"><i style="width:${n/ids.length*100}%"></i></div>`); ids.forEach(id=>p.appendChild(questRow(questBy(id),t))); }
+    else addHtml(p,`<div class="muted">Rest day. None of your must-dos are scheduled today.</div>`);
+    addHtml(p,`<div class="row"><span class="note" style="flex:1">${full?"Reward collected. See you tomorrow.":ids.length?`${ids.length>1?`Clear all ${ids.length}`:"Clear it"} for +${DAILY_XP*ids.length} XP and ${DAILY_GOLD} gold`:""}</span><button class="btn ghost sm" data-pick>Change must-dos</button></div>`);
+    p.querySelector("[data-pick]").onclick=pickSheet;
+  }
+  if(S.exam||(nextRank()&&charLv().level>=nextRank().lv)) examPanel(v);
+}
+function examPanel(v){
+  const R=S.exam?RANKS[S.exam.to]:nextRank();
+  if(!S.exam){
+    const p=sysPanel(v,`${R.n}-Rank exam`,"Unlocked");
+    addHtml(p,`<div>You're strong enough to try for ${R.n}-Rank. You get ${EXAM_DAYS} days, starting today. If you miss it, you can retake it.</div><button class="btn">Start the exam</button>`);
+    p.querySelector(".btn").onclick=startExam; return;
+  }
+  const d=Math.round((parse(examEnd())-parse(today()))/864e5)+1, met=examMet();
+  const p=sysPanel(v,`${R.n}-Rank exam`,met?"Passed":d>1?d+" days left":d===1?"Last day":"Time's up");
+  addHtml(p,examGoals().map(g=>`<div class="goal${g.have>=g.n?" ok":""}"><div class="g"><span>${GOALS[g.k]}</span><span class="num">${g.have}/${g.n}</span></div><div class="bar s"><i style="width:${g.have/g.n*100}%"></i></div></div>`).join(""));
+  if(met){ addHtml(p,`<button class="btn">Claim ${R.n}-Rank</button>`); p.querySelector(".btn").onclick=rankUp; }
+}
+function rankPanel(v){
+  const N=nextRank(), lv=charLv().level;
+  const p=sysPanel(v,"Hunter rank",S.rank?`+${S.rank*RANK_PCT}% XP`:"");
+  addHtml(p,`<div class="ladder">${RANKS.map((R,i)=>`<div class="${i>S.rank?"off":""}"><div class="rank" style="--rc:${R.c};margin:0 auto 4px">${R.n}</div><span${i===S.rank?' style="color:var(--fg)"':""}>${i===S.rank?"You":"Lv "+R.lv}</span></div>`).join("")}</div>
+    <div class="note">${!N?"You reached the highest rank.":lv<N.lv?`Reach level ${N.lv} to unlock the ${N.n}-Rank exam. Each rank adds +${RANK_PCT}% to all XP.`:`Each rank adds +${RANK_PCT}% to all XP.`}</div>`);
+  if(S.exam||(N&&lv>=N.lv)) examPanel(v);
+}
+function pickSheet(){
+  sheet((sh,close)=>{
+    const qs=S.quests.filter(q=>!q.archived&&q.repeat!=="none"), on=new Set(qs.filter(q=>q.must).map(q=>q.id));
+    sh.innerHTML=`<div class="tabhead"><h2>Daily Quest must-dos</h2><button class="edit" aria-label="Close">✕</button></div>
+     <div class="note">Choose up to 5. Each one only counts on the days it's scheduled. Choose none and the System picks 3 for you each day.</div><div id="pL" style="display:flex;flex-direction:column;gap:12px"></div>
+     <button class="btn gold" id="pS">Save</button>`;
+    const L=sh.querySelector("#pL"), btn=sh.querySelector("#pS");
+    const draw=()=>{ L.querySelectorAll("input").forEach(i=>i.disabled=!i.checked&&on.size>=5); btn.textContent=on.size?`Save ${on.size} must-do${on.size>1?"s":""}`:"Let the System pick"; };
+    qs.forEach(q=>{ const r=document.createElement("label"); r.className="step"; r.innerHTML=`<input type="checkbox"${on.has(q.id)?" checked":""}><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(q.title)}</span><span class="note">${esc(daysText(q))}</span>`;
+      r.querySelector("input").onchange=e=>{ e.target.checked?on.add(q.id):on.delete(q.id); draw(); }; L.appendChild(r); });
+    draw(); sh.querySelector(".edit").onclick=close;
+    btn.onclick=()=>{ for(const q of S.quests){ if(on.has(q.id)) q.must=true; else delete q.must; } S.picks[today()]=choosePicks(today()); save(); close(); render(); toast("Daily Quest updated","var(--sys)"); };
+  });
+}
+
 // ---------- UI helpers ----------
 function toast(msg,c){
   const t=document.createElement("div"); t.className="toast"; t.textContent=msg; if(c) t.style.setProperty("--c",c);
   document.getElementById("toasts").appendChild(t); setTimeout(()=>t.remove(),3200);
-}
-function levelUp(big,sub){
-  const v=document.createElement("div"); v.className="lvup";
-  v.innerHTML=`<div class="card"><div class="lbl">Level up</div><div class="big"></div><div class="muted"></div><button class="btn gold" style="margin-top:8px">Keep going</button></div>`;
-  v.querySelector(".big").textContent=big; v.querySelector(".muted").textContent=sub;
-  v.addEventListener("click",()=>v.remove()); document.body.appendChild(v);
 }
 const ICONS={
   today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V5a2 2 0 012-2h9"/></svg>',
@@ -737,6 +997,7 @@ function renderHero(){
   document.getElementById("hLv").textContent=c.level;
   document.getElementById("hName").textContent=S.name;
   document.getElementById("hTitle").textContent=charTitle();
+  const hr=document.getElementById("hRank"); hr.textContent=RANKS[S.rank].n; hr.style.setProperty("--rc",RANKS[S.rank].c); hr.setAttribute("aria-label",`Hunter rank ${RANKS[S.rank].n}. View ranks`);
   document.getElementById("hXp").textContent=`${c.into} / ${c.need} XP`;
   document.getElementById("hBar").style.width=c.pct+"%";
   document.getElementById("hGold").textContent=S.gold;
@@ -756,9 +1017,9 @@ function questRow(q, day){
   el.querySelector(".edit").onclick=()=>questSheet(q);
   return el;
 }
-function dayList(day, host){
-  const qs=questsOn(day);
-  if(!qs.length){ const e=document.createElement("div"); e.className="empty"; e.textContent="No quests on this day. Add one to earn XP."; host.appendChild(e); }
+function dayList(day, host, skip=[]){
+  const qs=questsOn(day).filter(q=>!skip.includes(q.id));
+  if(!qs.length){ const e=document.createElement("div"); e.className="empty"; e.textContent=skip.length?"Nothing else today. Add a quest for extra XP.":"No quests on this day. Add one to earn XP."; host.appendChild(e); }
   qs.forEach(q=>host.appendChild(questRow(q,day)));
   const add=document.createElement("button"); add.className="btn ghost"; add.textContent="+ Add quest on "+(day===today()?"today":parse(day).toLocaleDateString(undefined,{month:"short",day:"numeric"}));
   add.onclick=()=>questSheet(null,day); host.appendChild(add);
@@ -807,7 +1068,7 @@ function planPanel(v){
   try{ if(localStorage.getItem("life-rpg-hide-plan")===PLAN_ID+today()) return; }catch(e){}
   const {changes,missing,rem}=planChanges(); if(!changes.length&&!rem.length) return;
   const p=document.createElement("section"); p.className="panel"; p.style.borderColor="var(--gold)"; p.style.marginBottom="14px";
-  const row=(a,b)=>`<div class="row" style="gap:10px;flex-wrap:nowrap;font-size:14px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a)}</span><span style="text-align:right">${esc(b)}</span></div>`;
+  const row=(a,b)=>`<div class="row" style="gap:10px;flex-wrap:nowrap;font-size:14px"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(a)}</span><span style="text-align:right;max-width:58%">${esc(b)}</span></div>`;
   p.innerHTML=`<div class="tabhead"><h2>New quest times ready</h2></div>`+
     changes.map(c=>row(c.q.title,(c.q.time===c.p.time?"":nice(c.q.time)+" → ")+nice(c.p.time)+(c.newDays?", "+daysText(c.p):""))).join("")+
     rem.map(k=>row(PLAN_REM[k][0],nice(S.rem[k])+" → "+nice(PLAN_REM[k][1]))).join("")+
@@ -822,23 +1083,24 @@ function planPanel(v){
 function vToday(v){
   const t=today();
   planPanel(v);
+  systemPanels(v);
   // week strip
   const p=document.createElement("section"); p.className="panel";
   const start=addDays(t,-parse(t).getDay());
   let wk='<div class="week">';
   for(let i=0;i<7;i++){ const d=addDays(start,i); wk+=`<button class="wd${d===selDay?" sel":""}${d===t?" today":""}" data-d="${d}">${DOW[i]}<b>${parse(d).getDate()}</b><div class="pips">${pips(d)}</div></button>`; }
   wk+="</div>";
-  p.innerHTML=`<div class="tabhead"><h2>${selDay===t?"Today's quests":esc(fmtDay(selDay))}</h2><span class="lbl">${esc(fmtDay(selDay).split(",")[0])}</span></div>`+wk;
+  p.innerHTML=`<div class="tabhead"><h2>${selDay===t?(todayPicks().length?"Other quests today":"Today's quests"):esc(fmtDay(selDay))}</h2><span class="lbl">${esc(fmtDay(selDay).split(",")[0])}</span></div>`+wk;
   p.querySelectorAll(".wd").forEach(b=>b.onclick=()=>{selDay=b.dataset.d;render();});
   const list=document.createElement("div"); list.style.cssText="display:flex;flex-direction:column;gap:8px";
-  dayList(selDay,list); p.appendChild(list); v.appendChild(p);
+  dayList(selDay,list,selDay===t?todayPicks():[]); p.appendChild(list); v.appendChild(p);
 
   // buffs + bosses teaser
   const b=document.createElement("section"); b.className="panel";
   const eq=S.equipped.map(g=>GADGETS[g]).filter(Boolean);
   b.innerHTML=`<div class="tabhead"><h2>Active buffs</h2></div>
    <div class="row" style="gap:6px">${eq.length?eq.map(g=>`<span class="chip" style="color:var(--gold);border-color:var(--gold)">${esc(g.ic)} ${esc(g.n)}: ${esc(g.d)}</span>`).join(""):'<span class="muted" style="font-size:13px">No gadgets equipped. Earn gold and buy one in Loot.</span>'}
-   ${S.buffs.potion?`<span class="chip">⚗ ${S.buffs.potion} XP Potion ready</span>`:""}${S.buffs.elixir?`<span class="chip">⛁ ${S.buffs.elixir} Gold Elixir ready</span>`:""}</div>
+   ${S.rank?`<span class="chip" style="color:var(--sys);border-color:var(--sys)">${RANKS[S.rank].n}-Rank: +${S.rank*RANK_PCT}% XP on everything</span>`:""}${S.buffs.potion?`<span class="chip">⚗ ${S.buffs.potion} XP Potion ready</span>`:""}${S.buffs.elixir?`<span class="chip">⛁ ${S.buffs.elixir} Gold Elixir ready</span>`:""}</div>
    <div class="muted" style="font-size:12px">Habits gain +5% XP per streak day, up to +50%. Every quest has a chance to drop loot.</div>`;
   v.appendChild(b);
 
@@ -890,6 +1152,7 @@ function vCalendar(v){
   v.appendChild(all);
 }
 function vSkills(v){
+  rankPanel(v);
   const p=document.createElement("section"); p.className="panel";
   p.innerHTML=`<div class="tabhead"><h2>Skill trees</h2><span class="lbl num">${totalXp()} XP total</span></div>`;
   const g=document.createElement("div"); g.className="skills";
@@ -901,7 +1164,7 @@ function vSkills(v){
     c.innerHTML=`<div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><span class="lbl">${sk.stat}</span><h3>${sk.name}</h3><div style="font-size:13px;color:var(--c)">${esc(cur?cur[1]:"")}</div></div><div style="text-align:right"><div class="lv">Lv ${L.level}</div><div class="num muted" style="font-size:11px">${L.into}/${L.need}</div></div></div>
       <div class="bar s"><i style="width:${L.pct}%"></i></div>
       <div class="perks">${sk.perks.map(x=>`<span class="perk${L.level>=x[0]?" on":""}">${x[0]}: ${esc(x[1])}</span>`).join("")}</div>
-      <div class="muted" style="font-size:12px">${cnt} quests done${bp?` · gadgets +${bp}% XP`:""}${nxt?` · next title at Lv ${nxt[0]}`:" · max title reached"}</div>`;
+      <div class="muted" style="font-size:12px">${cnt} quests done${bp?` · bonus +${bp}% XP`:""}${nxt?` · next title at Lv ${nxt[0]}`:" · max title reached"}</div>`;
     g.appendChild(c);
   }
   p.appendChild(g); v.appendChild(p);
@@ -935,15 +1198,13 @@ function vBosses(v){
 }
 function stepToggle(b,i,on){
   const s=b.steps[i]; if(s.d===on) return; s.d=on;
-  const before=charLv().level;
   const amt=on?40:-40; S.xp[b.skill]=Math.max(0,(S.xp[b.skill]||0)+amt); S.gold=Math.max(0,S.gold+(on?10:-10));
   logIt(`${on?"Hit":"Undid hit on"} ${b.title}: ${s.t}`,amt,on?10:-10);
   if(on) toast(`Hit! +40 ${SKILLS[b.skill].name} XP · +10 gold`,`var(--${b.skill})`);
   const all=b.steps.every(x=>x.d);
-  if(all&&!b.defeated){ b.defeated=true; S.xp[b.skill]+=250; S.gold+=100; logIt(`Defeated ${b.title}`,250,100); save(); render(); levelUp("Boss defeated",`${b.title} is down. +250 XP and +100 gold.`); return; }
+  if(all&&!b.defeated){ b.defeated=true; S.xp[b.skill]+=250; S.gold+=100; logIt(`Defeated ${b.title}`,250,100); save(); render(); sysWindow({head:"Boss defeated",title:b.title,body:`<ul><li><span>${SKILLS[b.skill].name} XP</span><span>+250</span></li><li><span>Gold</span><span>+100</span></li></ul>`,ok:"Collect"}); return; }
   if(!all&&b.defeated){ b.defeated=false; S.xp[b.skill]=Math.max(0,S.xp[b.skill]-250); S.gold=Math.max(0,S.gold-100); }
   save(); render();
-  if(charLv().level>before) levelUp(`Level ${charLv().level}`,`You are now a ${charTitle()}.`);
 }
 function vLoot(v){
   const head=document.createElement("div"); head.className="tabhead";
@@ -1017,11 +1278,12 @@ function vOnboard(v){
   v.appendChild(p);
 }
 function render(){
-  renderNav(); renderHero();
+  settle(); renderNav(); renderHero();
   const v=document.getElementById("view"); v.innerHTML="";
   installBanner(v);
   if(onboarding){ vOnboard(v); return; }
   ({today:vToday,calendar:vCalendar,skills:vSkills,bosses:vBosses,loot:vLoot})[tab](v);
+  checkLevel(); announce();
 }
 
 // ---------- sheets ----------
@@ -1372,7 +1634,13 @@ document.getElementById("settingsBtn").onclick=()=>{ if(S) settingsSheet(); };
 
 // re-render at midnight / when returning to the tab
 let lastDay=today();
-document.addEventListener("visibilitychange",()=>{ if(document.hidden||!S) return; if(today()!==lastDay){ lastDay=today(); selDay=today(); render(); } scheduleReminders(); });
+document.addEventListener("visibilitychange",()=>{ if(document.hidden||!S) return; if(today()!==lastDay){ lastDay=today(); selDay=today(); render(); } announce(); scheduleReminders(); });
+setInterval(()=>{
+  if(document.hidden||!S||mode==="loading"||onboarding) return;
+  if(today()!==lastDay&&!sheetOpen()){ lastDay=today(); selDay=today(); render(); }
+  document.querySelectorAll(".sysleft").forEach(e=>e.textContent=timeLeft());
+},20000);
+document.getElementById("hRank").onclick=()=>{ if(onboarding) return; tab="skills"; render(); window.scrollTo({top:0}); };
 
 // initial frame with a fresh character, then load saved data
 S=fresh("Zach"); render(); boot();
