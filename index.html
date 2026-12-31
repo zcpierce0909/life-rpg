@@ -334,7 +334,7 @@ function charTitle(){
 // ---------- state ----------
 let S = null;
 function fresh(name){
-  return {v:1,name:name||"Zach",created:today(),xp:{fitness:0,trading:0,money:0,school:0,career:0},gold:0,
+  return {v:1,era:0,name:name||"Zach",created:today(),xp:{fitness:0,trading:0,money:0,school:0,career:0},gold:0,
     quests:[],done:{},bosses:[],inv:{},trophies:{},equipped:[],buffs:{potion:0,elixir:0},
     rewards:[{id:uid(),t:"Cheat meal",cost:80},{id:uid(),t:"Guilt-free gaming night",cost:120},{id:uid(),t:"Buy new gear or clothes",cost:500}],
     log:[], rem:{on:false,lead:0,morning:"08:00",evening:"21:00"}};
@@ -361,20 +361,22 @@ function starter(s){
   return s;
 }
 
-// ---------- persistence (on this phone) ----------
+// ---------- persistence (on this device) ----------
 let mode="loading";
 const LS_KEY="life-rpg-save-v1";
 function chip(){
   const c=document.getElementById("saveChip");
-  c.textContent = mode==="local"?"Saved on this phone":mode==="error"?"Not saved! Storage full?":"Loading…";
-  c.style.color = mode==="error"?"var(--bad)":"";
+  const bad = mode==="error"||(Y&&syncMsg&&syncMsg!=="offline");
+  c.textContent = mode==="error"?"Not saved! Storage full?":mode!=="local"?"Loading…":!Y?"Saved on this device":bad?"Sync needs attention":syncMsg==="offline"?"Offline, will sync":syncBusy||!Y.at?"Syncing…":"Synced";
+  c.style.color = bad?"var(--bad)":"";
 }
 function prune(){
   const cut = addDays(today(),-400);
   for(const k in S.done){ if(k.split("|")[1]<cut) delete S.done[k]; }
   if(S.log.length>300) S.log=S.log.slice(-300);
 }
-function save(){
+function save(){ saveHere(); queueSync(); }
+function saveHere(){
   prune();
   try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); mode="local"; }catch(e){ mode="error"; }
   chip(); scheduleReminders();
@@ -386,7 +388,7 @@ function boot(){
   mode="local";
   if(S){ normalize(); render(); }
   else { S=fresh("Zach"); onboarding=true; render(); }
-  chip(); scheduleReminders(); checkImportLink();
+  chip(); scheduleReminders(); checkImportLink(); queueSync(0);
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 }
 function normalize(){
@@ -395,6 +397,228 @@ function normalize(){
   for(const k in f.rem) if(S.rem[k]===undefined) S.rem[k]=f.rem[k];
   for(const k of SK) if(S.xp[k]===undefined) S.xp[k]=0;
 }
+
+// ---------- sync between devices (one private save file in the player's own GitHub account) ----------
+// Each device keeps the last few saves it exchanged ("bases"). A sync is: read the shared save, find the newest base it
+// was built on, merge both sides' changes since then, and write the result back. Offline changes simply wait.
+const SYNC_KEY="life-rpg-sync-v1", SYNC_FILE="life-rpg-save.json", SYNC_API="https://api.github.com";
+const SYNC_TOKEN_URL="https://github.com/settings/personal-access-tokens/new?name=Life%20RPG%20sync&description=Lets%20Life%20RPG%20keep%20one%20save%20across%20my%20devices&expires_in=none&gists=write";
+const clone=o=>JSON.parse(JSON.stringify(o));
+const stable=v=>Array.isArray(v)?"["+v.map(stable).join(",")+"]":v&&typeof v==="object"?"{"+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stable(v[k])).join(",")+"}":JSON.stringify(v===undefined?null:v);
+const same=(a,b)=>stable(a)===stable(b);
+const keysOf=(...os)=>[...new Set(os.flatMap(o=>Object.keys(o||{})))];
+
+function mergeFields(b,l,r){ // field by field: whichever side changed it wins; if both did, this device wins
+  const o={}; for(const k of keysOf(r,l)){ const v=same((l||{})[k],(b||{})[k])?r[k]:l[k]; if(v!==undefined) o[k]=v; } return o;
+}
+function mergeList(b,l,r,item){ // lists of things with ids
+  const at=(a,id)=>(a||[]).find(x=>x.id===id), out=[];
+  for(const x of r){ const L=at(l,x.id), B=at(b,x.id); if(L) out.push(item(B,L,x)); else if(!B||!same(B,x)) out.push(x); }
+  for(const x of l){ if(at(r,x.id)) continue; const B=at(b,x.id); if(!B||!same(B,x)) out.push(x); }
+  return out;
+}
+function mergeSaves(b,l,r){
+  if((l.era||0)!==(r.era||0)) return clone((l.era||0)>(r.era||0)?l:r); // a reset or restored backup replaces everything
+  b=clone(b); l=clone(l); r=clone(r);
+  const num=(B,L,R)=>(L||0)+(R||0)-(B||0);
+  const nums=(B,L,R)=>{ const o={}; for(const k of keysOf(L,R)) o[k]=num((B||{})[k],(L||{})[k],(R||{})[k]); return o; };
+  const m=mergeFields(b,l,r);
+  m.xp=nums(b.xp,l.xp,r.xp); m.gold=num(b.gold,l.gold,r.gold); m.buffs=nums(b.buffs,l.buffs,r.buffs); m.trophies=nums(b.trophies,l.trophies,r.trophies);
+  m.rem=mergeFields(b.rem,l.rem,r.rem);
+  m.quests=mergeList(b.quests,l.quests,r.quests,mergeFields);
+  m.rewards=mergeList(b.rewards,l.rewards,r.rewards,mergeFields);
+
+  // finished quests. Totals above add up both sides, so when both changed the same entry, take the overlap back out
+  const old=addDays(today(),-398), none={xp:0,gold:0}; m.done={};
+  for(const k of keysOf(b.done,l.done,r.done)){
+    const B=b.done[k], L=l.done[k], R=r.done[k];
+    const keep = L&&R ? (B&&!same(L,B)&&same(R,B)?L:R) : B ? undefined : (L||R);
+    if(keep) m.done[k]=keep;
+    const [qid,day]=k.split("|"); if(day<old) continue;
+    const q=m.quests.find(x=>x.id===qid); if(!q) continue;
+    const fix=f=>(keep||none)[f]+(B||none)[f]-(L||none)[f]-(R||none)[f];
+    m.xp[q.skill]=(m.xp[q.skill]||0)+fix("xp"); m.gold+=fix("gold");
+  }
+
+  // dreams: steps are matched by their text
+  const named=a=>{ const n={}; return (a||[]).map(s=>{ n[s.t]=(n[s.t]||0)+1; return {k:s.t+"#"+n[s.t],t:s.t,d:!!s.d}; }); };
+  m.bosses=mergeList(b.bosses,l.bosses,r.bosses,(B,L,R)=>{
+    const o=mergeFields(B,L,R), bs=named(B&&B.steps), ls=named(L.steps), rs=named(R.steps), get=(a,k)=>a.find(s=>s.k===k);
+    const texts=a=>a.map(s=>s.k).join("\n"), first=texts(ls)===texts(bs)?rs:ls, second=first===rs?ls:rs;
+    o.steps=[...first,...second.filter(s=>!get(first,s.k))].filter(s=>(get(ls,s.k)&&get(rs,s.k))||!get(bs,s.k)).map(s=>{
+      const x=get(ls,s.k), y=get(rs,s.k), z=!!(get(bs,s.k)||{}).d; if(!x||!y) return {t:s.t,d:s.d};
+      const d=x.d===z?y.d:x.d, f=d+z-x.d-y.d; m.xp[o.skill]=(m.xp[o.skill]||0)+f*40; m.gold+=f*10;
+      return {t:s.t,d};
+    });
+    const all=a=>a.length>0&&a.every(s=>s.d), z=!!(B&&B.defeated);
+    o.defeated = all(o.steps)&&!all(ls)&&!all(rs) ? true : L.defeated===z?R.defeated:L.defeated;
+    const f=o.defeated+z-L.defeated-R.defeated; m.xp[o.skill]=(m.xp[o.skill]||0)+f*250; m.gold+=f*100;
+    return o;
+  });
+
+  // gadgets: if both devices bought the same one, refund the second
+  m.inv={}; for(const k of keysOf(l.inv,r.inv)){ m.inv[k]=Math.max(l.inv[k]||0,r.inv[k]||0); if(l.inv[k]&&r.inv[k]&&!b.inv[k]&&GADGETS[k]) m.gold+=GADGETS[k].cost; }
+  m.equipped=[...new Set([...r.equipped,...l.equipped])].filter(g=>(l.equipped.includes(g)&&r.equipped.includes(g))||!b.equipped.includes(g));
+  const seen=new Set(); m.log=[...r.log,...l.log].filter(e=>{ const k=stable(e); return seen.has(k)?false:seen.add(k); }).sort((x,y)=>x.at-y.at||(stable(x)<stable(y)?-1:1)).slice(-300);
+
+  for(const o of [m.xp,m.buffs,m.trophies]) for(const k in o) o[k]=Math.max(0,o[k]);
+  m.gold=Math.max(0,m.gold);
+  m.equipped=m.equipped.slice(0,MAX_SLOTS(levelInfo(SK.reduce((a,k)=>a+(m.xp[k]||0),0),150).level));
+  return m;
+}
+
+let Y=null, syncMsg="", syncBusy=false, syncAgain=false, syncTimer=0;
+try{ Y=JSON.parse(localStorage.getItem(SYNC_KEY)); }catch(e){}
+const shared=s=>{ const c=clone(s); if(c.rem) delete c.rem.on; return c; }; // notifications are switched on per device
+const keepY=()=>{ if(Y) localStorage.setItem(SYNC_KEY,JSON.stringify(Y)); else localStorage.removeItem(SYNC_KEY); };
+const syncProblem=(text,kind)=>Object.assign(new Error(text),{kind:kind||"problem"});
+const sheetOpen=()=>!!document.querySelector(".veil");
+
+async function gh(path,opt,token){
+  let res; const ctl=new AbortController(), t=setTimeout(()=>ctl.abort(),20000);
+  try{
+    res=await fetch(SYNC_API+path,{cache:"no-cache",...opt,signal:ctl.signal,headers:{Accept:"application/vnd.github+json",Authorization:"Bearer "+token,...(opt&&opt.body?{"Content-Type":"application/json"}:{})}});
+    if(res.ok) return await res.json();
+  }catch(e){ throw syncProblem("No connection. Your changes are safe here and will sync later.","offline"); }
+  finally{ clearTimeout(t); }
+  if(res.status===401) throw syncProblem("GitHub no longer accepts your sync key. Turn sync off, then set it up again with a new key.");
+  if(res.status===429||res.status>=500||res.headers.get("x-ratelimit-remaining")==="0"||res.headers.get("retry-after")) throw syncProblem("GitHub is busy. Sync will try again soon.","offline");
+  if(res.status===403) throw syncProblem("Your sync key isn't allowed to save. It needs the Gists permission set to Read and write.");
+  if(res.status===404) throw syncProblem(opt&&opt.method==="POST"?"Your sync key isn't allowed to save. It needs the Gists permission set to Read and write.":"The shared save wasn't found. Turn sync off, then set it up again.");
+  throw syncProblem("Sync didn't work (GitHub error "+res.status+").");
+}
+async function readShared(gist,token){
+  const g=await gh("/gists/"+gist,null,token), f=g.files&&g.files[SYNC_FILE];
+  if(!f) throw syncProblem("The shared save wasn't found. Turn sync off, then set it up again.");
+  let text=f.content;
+  if(f.truncated){ try{ text=await (await fetch(f.raw_url)).text(); }catch(e){ throw syncProblem("No connection. Sync will try again soon.","offline"); } }
+  let d; try{ d=JSON.parse(text); }catch(e){}
+  if(!d||!d.rev||!Array.isArray(d.anc)||!d.state||!d.state.xp||!Array.isArray(d.state.quests)) throw syncProblem("The shared save looks damaged, so sync stopped. This device's progress is safe.");
+  return d;
+}
+const packed=d=>({[SYNC_FILE]:{content:JSON.stringify({app:"life-rpg",...d})}});
+function remember(rev,state){ Y.bases=[...Y.bases.filter(x=>x.rev!==rev),{rev,state}].slice(-4); keepY(); }
+function applyShared(state){
+  const on=!!(S.rem&&S.rem.on); S=clone(state); normalize(); S.rem.on=on; onboarding=false;
+}
+function queueSync(ms){ if(!Y) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,ms===undefined?1200:ms); }
+
+async function syncNow(){
+  if(!Y||onboarding) return;
+  if(syncBusy){ syncAgain=true; return; }
+  if(sheetOpen()){ queueSync(3000); return; } // never swap the save under an open form
+  syncBusy=true; syncAgain=false; chip(); const me=Y;
+  try{
+    const far=await readShared(Y.gist,Y.token);
+    if(Y!==me) return;
+    if(sheetOpen()){ syncAgain=true; return; }
+    const known=new Set([far.rev,...far.anc]), base=[...Y.bases].reverse().find(x=>known.has(x.rev)), last=Y.bases[Y.bases.length-1];
+    let next;
+    if(base) next=mergeSaves(base.state,shared(S),far.state);
+    else if((far.state.era||0)!==(S.era||0)) next=mergeSaves(far.state,shared(S),far.state);
+    else if(last&&same(last.state,shared(S))) next=far.state;
+    else throw syncProblem("This device and the shared save have drifted too far apart to combine. Turn sync off, then on again to pick which one to keep.");
+    const changed=!same(next,shared(S));
+    if(changed) applyShared(next);
+    remember(far.rev,far.state);
+    if(changed){ saveHere(); render(); }
+    const mine=shared(S);
+    if(!same(mine,far.state)){
+      const rev=uid(); remember(rev,mine); // noted before sending, in case the reply gets lost
+      await gh("/gists/"+Y.gist,{method:"PATCH",body:JSON.stringify({files:packed({rev,anc:[far.rev,...far.anc].slice(0,3000),state:mine})})},Y.token);
+      if(Y===me&&!same(mine,shared(S))) syncAgain=true;
+    }
+    if(Y===me){ Y.at=Date.now(); keepY(); syncMsg=""; }
+  }catch(e){
+    if(Y===me){ syncMsg=e.kind==="offline"?"offline":e.kind?e.message:"Sync stopped: "+e.message; if(syncMsg==="offline") syncAgain="slow"; }
+  }finally{
+    syncBusy=false; chip(); if(syncAgain) queueSync(syncAgain==="slow"?30000:1500);
+  }
+}
+
+// first-time setup. Accepts a new GitHub key, or the code copied from a device that already syncs
+async function connectSync(raw){
+  const code=String(raw||"").match(/LRSYNC1:([0-9a-f]+):(\S+)/i), key=String(raw||"").match(/(github_pat_\w+|gh[a-z]_\w+)/);
+  const token=code?code[2]:key&&key[1]; let gist=code&&code[1];
+  if(!token) throw syncProblem("That doesn't look like a sync key or a code from your other device. Make sure you copied the whole thing.");
+  if(!gist){
+    const list=await gh("/gists?per_page=100",null,token), hit=list.filter(g=>g.files&&g.files[SYNC_FILE]).sort((a,b)=>a.created_at<b.created_at?-1:1)[0];
+    if(hit) gist=hit.id;
+  }
+  if(gist) return {token,gist,far:await readShared(gist,token)};
+  if(onboarding) throw syncProblem("There's no shared save yet. Turn on sync on the device that has your progress first, then copy the code from there.");
+  const rev=uid(), state=shared(S);
+  const g=await gh("/gists",{method:"POST",body:JSON.stringify({description:"Life RPG shared save. Deleting this turns off sync.",public:false,files:packed({rev,anc:[],state})})},token);
+  Y={token,gist:g.id,bases:[{rev,state}],at:Date.now()}; keepY(); syncMsg=""; queueSync(500);
+  return null;
+}
+function joinSync({token,gist,far},keepMine){
+  Y={token,gist,bases:[],at:0};
+  if(keepMine) S.era=Math.max(Date.now(),(far.state.era||0)+1);
+  else {
+    if(!onboarding) try{ localStorage.setItem("life-rpg-before-sync",JSON.stringify(S)); }catch(e){}
+    applyShared(far.state); remember(far.rev,far.state);
+  }
+  keepY(); syncMsg=""; saveHere(); render(); queueSync(300);
+  toast(keepMine?"Sync is on. Your other devices will get this progress.":`Sync is on. Level ${charLv().level} loaded.`,"var(--good)");
+}
+function syncStatus(){
+  if(syncMsg==="offline") return "Waiting for a connection. Your changes are safe on this device.";
+  if(syncMsg) return syncMsg;
+  return Y.at?"Last synced "+new Date(Y.at).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+".":"Syncing for the first time.";
+}
+function syncSheet(){
+  sheet((sh,close)=>{
+    const $=s=>sh.querySelector(s), top=t=>`<div class="tabhead"><h2>${t}</h2><button class="edit" aria-label="Close">✕</button></div>`;
+    if(Y){
+      sh.innerHTML=top("Sync is on")+`<div class="note" id="yS"></div>
+       <div>To add another device, open Life RPG there, tap <b>Sync with my other device</b>, and paste this code. Copying here and pasting there works between an iPhone and iPad signed in to the same Apple account.</div>
+       <button class="btn gold" id="yCopy">Copy code for my other device</button>
+       <div class="note">Treat the code like a password. Anyone who has it can read and change your save.</div>
+       <button class="btn ghost" id="yOff">Turn off sync on this device</button>`;
+      $("#yS").textContent=syncStatus();
+      const code=`LRSYNC1:${Y.gist}:${Y.token}`;
+      $("#yCopy").onclick=async()=>{ try{ await navigator.clipboard.writeText(code); toast("Code copied. Paste it on your other device.","var(--good)"); }catch(e){ const t=document.createElement("textarea"); t.className="code"; t.rows=4; t.readOnly=true; t.value=code; $("#yCopy").replaceWith(t); t.select(); } };
+      $("#yOff").onclick=()=>{ Y=null; clearTimeout(syncTimer); keepY(); syncMsg=""; close(); chip(); toast("Sync is off. Your progress stays on this device."); };
+    } else {
+      sh.innerHTML=top("Sync my devices")+`${INSTALLED?"":'<div class="note" style="color:var(--gold)">Add Life RPG to your Home Screen first and do this there. The Home Screen app keeps its own save, separate from the browser.</div>'}
+       ${onboarding?"":`<div><b>First device?</b> Your save goes in your own GitHub account as a secret gist. It isn't listed anywhere, but anyone with its exact link could read it.</div>
+       <a class="btn" style="text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(SYNC_TOKEN_URL)}">Get a sync key from GitHub</a>
+       <div class="note">Sign in, scroll down, tap Generate token, then copy it. The key can only touch gists, not your other GitHub projects.</div>`}
+       <div class="field"><label class="lbl" for="yK">${onboarding?"Paste the code from your other device":"Paste the key, or the code from your other device"}</label><input id="yK" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+       <div class="row"><button class="btn gold" id="yGo">Turn on sync</button><button class="btn ghost" id="yPaste">Paste</button></div>
+       <div class="note" id="yE" role="alert" style="color:var(--bad)"></div>`;
+      $("#yPaste").onclick=async()=>{ try{ $("#yK").value=await navigator.clipboard.readText(); }catch(e){ $("#yK").focus(); $("#yE").textContent="Tap and hold in the box, then choose Paste."; } };
+      $("#yGo").onclick=async()=>{
+        const go=$("#yGo"); go.disabled=true; go.textContent="Connecting…"; $("#yE").textContent="";
+        try{
+          const found=await connectSync($("#yK").value);
+          if(!sh.isConnected&&found) return;
+          close();
+          if(!found){ chip(); toast("Sync is on. Now copy the code to your other device.","var(--good)"); syncSheet(); }
+          else if(onboarding) joinSync(found,false);
+          else chooseSheet(found);
+        }catch(e){ $("#yE").textContent=e.message; go.disabled=false; go.textContent="Turn on sync"; }
+      };
+    }
+    $(".edit").onclick=close;
+  });
+}
+function chooseSheet(found){
+  sheet((sh,close)=>{
+    const d=found.far.state, line=s=>`${esc(s.name)} · Level ${levelInfo(SK.reduce((a,k)=>a+(s.xp[k]||0),0),150).level} · ${s.gold|0} gold · ${s.quests.filter(q=>!q.archived).length} quests`;
+    sh.innerHTML=`<div class="tabhead"><h2>Which progress do you want to keep?</h2><button class="edit" aria-label="Close">✕</button></div>
+     <div class="note">This device and your shared save both have progress. The one you pick will be used on all your devices.</div>
+     <div class="field"><span class="lbl">Shared save</span><div>${line(d)}</div><button class="btn gold" id="cF">Use the shared save</button></div>
+     <div class="field"><span class="lbl">This device</span><div>${line(S)}</div><button class="btn ghost" id="cM">Use this device's progress</button></div>`;
+    sh.querySelector(".edit").onclick=close;
+    sh.querySelector("#cF").onclick=()=>{ close(); joinSync(found,false); };
+    sh.querySelector("#cM").onclick=()=>{ close(); joinSync(found,true); };
+  });
+}
+window.addEventListener("online",()=>queueSync(0));
+document.addEventListener("visibilitychange",()=>{ if(Y&&S) queueSync(0); }); // on open, and a last push on the way out
+setInterval(()=>{ if(!document.hidden&&!syncBusy) queueSync(0); },30000);
 
 // ---------- quest logic ----------
 function occurs(q, day){
@@ -733,9 +957,11 @@ function vOnboard(v){
    <div class="field"><label class="lbl" for="obName">Character name</label><input id="obName" value="Zach" maxlength="40"></div>
    <label class="step"><input type="checkbox" id="obStarter" checked><span>Load a starter pack: 9 example daily and weekly quests plus 2 dream bosses. Edit or delete any of them.</span></label>
    <button class="btn gold" id="obGo">Start the game</button>
-   <button class="btn ghost" id="obRestore">I already have progress, restore it</button>`;
+   <button class="btn ghost" id="obRestore">I already have progress, restore it</button>
+   <button class="btn ghost" id="obSync">Sync with my other device</button>`;
+  p.querySelector("#obSync").onclick=()=>syncSheet();
   p.querySelector("#obRestore").onclick=()=>restoreSheet();
-  p.querySelector("#obGo").onclick=()=>{ S=fresh(p.querySelector("#obName").value.trim()||"Zach"); if(p.querySelector("#obStarter").checked) starter(S); logIt("Started the adventure"); onboarding=false; save(); render(); toast("Welcome, "+S.name+". Your first quests are on Today.","var(--gold)"); };
+  p.querySelector("#obGo").onclick=()=>{ const era=S.era||0; S=fresh(p.querySelector("#obName").value.trim()||"Zach"); S.era=era; if(p.querySelector("#obStarter").checked) starter(S); logIt("Started the adventure"); onboarding=false; save(); render(); toast("Welcome, "+S.name+". Your first quests are on Today.","var(--gold)"); };
   v.appendChild(p);
 }
 function render(){
@@ -950,7 +1176,7 @@ function fromCode(raw){
   return d;
 }
 function loadSave(d){
-  S=d; onboarding=false; normalize(); save(); render();
+  S=d; onboarding=false; normalize(); S.era=Date.now(); save(); render();
   toast(`Welcome back, ${S.name}. Level ${charLv().level} restored.`,"var(--gold)");
 }
 function checkImportLink(){
@@ -964,7 +1190,7 @@ function confirmRestore(d){
   sheet((sh,close)=>{
     sh.innerHTML=`<div class="tabhead"><h2>Load saved progress?</h2><button class="edit" aria-label="Close">✕</button></div>
      <div>${esc(d.name)} · Level ${levelInfo(SK.reduce((a,k)=>a+(d.xp[k]||0),0),150).level} · ${d.gold} gold · ${d.quests.filter(q=>!q.archived).length} quests</div>
-     ${hasProgress?'<div class="note">This replaces the progress currently on this phone.</div>':""}
+     ${hasProgress?'<div class="note">This replaces the progress currently on this device'+(Y?" and every device it syncs with":"")+'.</div>':""}
      <div class="row"><button class="btn gold" id="rY">Load it</button><button class="btn ghost" id="rN">Cancel</button></div>`;
     sh.querySelector(".edit").onclick=close; sh.querySelector("#rN").onclick=close;
     sh.querySelector("#rY").onclick=()=>{ close(); loadSave(d); };
@@ -997,6 +1223,11 @@ function settingsSheet(){
      <div class="field"><label class="lbl" for="sN">Character name</label><input id="sN" maxlength="40"></div>
      <button class="btn gold" id="sSave">Save name</button>
 
+     <div class="setsec"><h3>Sync my devices</h3>
+      <div class="note" id="sSyncNote"></div>
+      <button class="btn${Y?" ghost":""}" id="sSync">${Y?"Sync options":"Sync with my other device"}</button>
+     </div>
+
      <div class="setsec"><h3>Reminders</h3>
       <div class="note">Quests with a time get a reminder. You also get a morning check-in and an evening nudge if quests are still open. Leave a time blank to turn that one off.</div>
       <div class="field"><label class="lbl" for="sLead">Quest reminder</label><select id="sLead">${leadOpts}</select></div>
@@ -1011,18 +1242,20 @@ function settingsSheet(){
      </div>
 
      <div class="setsec"><h3>Backup and moving phones</h3>
-      <div class="note">Your progress lives on this phone only. Make a backup now and then, and use it to move to a new phone.</div>
+      <div class="note">${Y?"Your progress is shared across your synced devices. A backup is still handy now and then.":"Your progress lives on this device only. Make a backup now and then, and use it to move to a new phone."}</div>
       <div class="row"><button class="btn ghost" id="sCopy">Copy backup code</button><button class="btn ghost" id="sFile">Save backup file</button></div>
       <button class="btn ghost" id="sRestore">Restore from a backup</button>
      </div>
 
      <div class="setsec"><h3>Start over</h3><span class="note">Wipes all XP, gold, items, quests and dreams.</span>
       <div class="row"><button class="btn ghost" id="sReset">Reset game</button></div>
-      <div id="sConf" hidden class="row"><span style="font-size:13px">This cannot be undone.</span><button class="btn danger sm" id="sY">Wipe everything</button><button class="btn ghost sm" id="sNo">Cancel</button></div>
+      <div id="sConf" hidden class="row"><span style="font-size:13px">This cannot be undone.${Y?" It also wipes your synced devices.":""}</span><button class="btn danger sm" id="sY">Wipe everything</button><button class="btn ghost sm" id="sNo">Cancel</button></div>
      </div>
      <div class="note" style="text-align:center">Life RPG · works offline${INSTALLED?" · installed":""}</div>`;
     const $=s=>sh.querySelector(s);
     $("#sN").value=S.name; $(".edit").onclick=close;
+    $("#sSyncNote").textContent=Y?syncStatus():"Keep the same quests, XP and loot on your iPhone and iPad. Still works offline and catches up later.";
+    $("#sSync").onclick=()=>{ close(); syncSheet(); };
     $("#sSave").onclick=()=>{ S.name=$("#sN").value.trim()||S.name; save(); close(); render(); };
     $("#sLead").value=String(S.rem.lead|0); $("#sMorn").value=S.rem.morning||""; $("#sEve").value=S.rem.evening||"";
     $("#sLead").onchange=()=>{ S.rem.lead=parseInt($("#sLead").value)||0; save(); };
@@ -1060,7 +1293,7 @@ function settingsSheet(){
     $("#sFile").onclick=()=>giveFile("life-rpg-backup-"+today()+".json","application/json",JSON.stringify(S));
     $("#sRestore").onclick=()=>{ close(); restoreSheet(); };
     $("#sReset").onclick=()=>$("#sConf").hidden=false; $("#sNo").onclick=()=>$("#sConf").hidden=true;
-    $("#sY").onclick=()=>{ S=fresh(S.name); onboarding=true; save(); close(); render(); };
+    $("#sY").onclick=()=>{ S=fresh(S.name); S.era=Date.now(); onboarding=true; save(); close(); render(); };
   });
 }
 
@@ -1073,7 +1306,7 @@ function installBanner(v){
   try{ if(localStorage.getItem("life-rpg-hide-install")===today()) return; }catch(e){}
   const p=document.createElement("section"); p.className="panel"; p.style.borderColor="var(--accent)"; p.style.marginBottom="14px";
   p.innerHTML = IOS
-    ? `<div class="row"><b style="flex:1">Install Life RPG on your iPhone</b><button class="edit" aria-label="Hide">✕</button></div>
+    ? `<div class="row"><b style="flex:1">Install Life RPG on your ${/iphone/i.test(navigator.userAgent)?"iPhone":"iPad"}</b><button class="edit" aria-label="Hide">✕</button></div>
        <div class="note" style="font-size:13px">In Safari, tap the Share button (the square with an arrow), then <b>Add to Home Screen</b>. Open it from your Home Screen so it works offline and can send reminders.</div>`
     : `<div class="row"><b style="flex:1">Install Life RPG as an app</b><button class="edit" aria-label="Hide">✕</button></div>
        <div class="note" style="font-size:13px">${installEvt?"Tap Install to put it on your home screen. It works offline and can send reminders.":"In Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> or <b>Install app</b>."}</div>
